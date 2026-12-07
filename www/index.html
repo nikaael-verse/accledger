@@ -1,0 +1,915 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AccLedger</title>
+<meta name="theme-color" content="#2F7FD6">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<style>
+:root{--bg:#EAF3FD;--card:#FFFFFF;--c1:#DCEBFC;--c2:#B7D6F7;--c3:#7DB4EE;--ink:#14355A;--mute:#5B7896;--line:#CBDFF3;--accent:#1F6FD1;--bad:#B3261E;--badbg:#FBE1DE;--warnbg:#FFF1C9;--warn:#7A5B00;--okbg:#D9F2E3;--ok:#1E7A4A;--bar:#3F8FE0;--bar2:#9CC6F3;--top:#2F7FD6;
+--f:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0D1F33;--card:#142C47;--c1:#1B3A5C;--c2:#264C75;--c3:#3A74B3;--ink:#E3F0FC;--mute:#8FAECB;--line:#27507A;--accent:#7DB8F4;--bad:#FF9A8E;--badbg:#4A2A2A;--warnbg:#4A4020;--warn:#F0D585;--okbg:#1F4A3A;--ok:#8FE0B4;--bar:#5FA8EE;--bar2:#2F5C8E;--top:#1B4F8E;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0D1F33;--card:#142C47;--c1:#1B3A5C;--c2:#264C75;--c3:#3A74B3;--ink:#E3F0FC;--mute:#8FAECB;--line:#27507A;--accent:#7DB8F4;--bad:#FF9A8E;--badbg:#4A2A2A;--warnbg:#4A4020;--warn:#F0D585;--okbg:#1F4A3A;--ok:#8FE0B4;--bar:#5FA8EE;--bar2:#2F5C8E;--top:#1B4F8E;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--f);font-size:14px;line-height:1.45;padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px));padding-block:0 92px}
+h1,h2,h3{margin:0;font-weight:800;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--top)}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--top);margin:0 calc(-1*max(14px,env(safe-area-inset-left,0px)));padding:10px max(14px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:8px;color:#fff}
+.top h1{font-size:18px;letter-spacing:.3px;flex:1;min-width:0}.top small{font-weight:600;opacity:.85;display:block;font-size:11px;letter-spacing:.2px}
+.top button{background:rgba(255,255,255,.22);border:0;border-radius:10px;padding:6px 10px;font-weight:700;color:#fff;cursor:pointer;white-space:nowrap}
+main{max-width:860px;margin:0 auto;padding-top:14px;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+.card h3{font-size:12.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--mute);margin-bottom:10px}
+.hero{background:var(--accent);color:#fff;border:0}
+.hero .l{font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;opacity:.85}
+.hero .v{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15}
+.hero .s{font-size:12px;opacity:.9}
+.pbar{background:rgba(255,255,255,.25);border-radius:99px;height:10px;overflow:hidden;margin:8px 0 4px}
+.pbar>i{display:block;height:100%;background:#fff;border-radius:99px;transition:width .25s}
+.pbar.alt{background:var(--c1)}.pbar.alt>i{background:var(--ok)}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(138px,1fr))}
+.stat{background:var(--c1);border-radius:12px;padding:10px 12px;min-width:0}
+.stat .l{font-size:10.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--mute)}
+.stat .v{font-size:18px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stat .s{font-size:11px;color:var(--mute)}
+.neg{color:var(--bad)}.pos{color:var(--ok)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}
+.btn.ghost{background:var(--c1);color:var(--ink)}.btn.sm{padding:5px 10px;font-size:12px}.btn.bad{background:var(--bad);color:#fff}.btn.ok{background:var(--ok);color:#fff}
+.btn:focus-visible,.tab:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%;min-width:0}
+input[type="checkbox"]{width:auto;accent-color:var(--accent);transform:scale(1.15)}
+textarea{min-height:70px;resize:vertical}
+label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:var(--mute)}
+label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-weight:600;cursor:pointer;padding:4px 0}
+.form{display:grid;gap:10px;grid-template-columns:1fr 1fr}.form .full{grid-column:1/-1}
+.pill{display:inline-block;border-radius:99px;padding:2px 9px;font-size:11px;font-weight:700;background:var(--c1)}
+.pill.bad{background:var(--badbg);color:var(--bad)}.pill.warn{background:var(--warnbg);color:var(--warn)}.pill.ok{background:var(--okbg);color:var(--ok)}.pill.gray{background:var(--line);color:var(--mute)}.pill.blue{background:var(--c2)}
+.item{border:1px solid var(--line);border-radius:12px;padding:11px 12px;display:flex;flex-direction:column;gap:6px;cursor:pointer;min-width:0}
+.item .t{font-weight:700;overflow-wrap:anywhere}.item .m{font-size:12px;color:var(--mute);display:flex;gap:6px 8px;flex-wrap:wrap;align-items:center}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px 10px}.kv div{min-width:0}.kv .k{font-size:10.5px;color:var(--mute)}.kv b{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.list{display:flex;flex-direction:column;gap:8px}
+.empty{color:var(--mute);text-align:center;padding:18px 8px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:flex;overflow-x:auto;padding:6px max(8px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px));gap:4px}
+.tab{flex:1 0 68px;border:0;background:none;border-radius:10px;padding:7px 4px;font-size:10.5px;font-weight:700;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;white-space:nowrap}
+.tab svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tab.on{background:var(--c1);color:var(--ink)}
+.scroll{overflow:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:separate;border-spacing:0;width:100%}
+th,td{padding:6px 8px;text-align:right;font-size:12px;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+th{background:var(--c2);font-weight:700}td:first-child,th:first-child{text-align:left}
+tr.tot td{font-weight:800;background:var(--c1)}
+.modalbg{position:fixed;inset:0;background:rgba(8,20,34,.58);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.modal{background:var(--card);width:min(660px,100%);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px max(16px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
+.modal h2{font-size:17px}
+.chartwrap svg{width:100%;height:auto;display:block}
+.note{font-size:12px;color:var(--mute)}
+.prev{background:var(--c1);border-radius:12px;padding:10px}
+.alertbox{border-left:4px solid var(--warn);background:var(--warnbg);color:var(--warn);padding:8px 10px;border-radius:8px;font-size:12.5px}
+.alertbox.bad{border-left-color:var(--bad);background:var(--badbg);color:var(--bad)}
+.alertbox.ok{border-left-color:var(--ok);background:var(--okbg);color:var(--ok)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;z-index:40;font-weight:700}
+.credit{text-align:center;color:var(--mute);font-size:12px;padding:6px 0 0}
+.lockscr{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:16px}
+.dots{display:flex;gap:10px}.dots span{width:14px;height:14px;border-radius:50%;border:2px solid var(--accent)}.dots span.on{background:var(--accent)}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:10px}
+.pad button{height:56px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:20px;font-weight:800;cursor:pointer}
+.pad button:active{background:var(--c1)}
+.seg{display:flex;gap:6px;background:var(--c1);padding:4px;border-radius:11px}
+.seg button{flex:1;border:0;background:none;padding:7px 8px;border-radius:8px;font-weight:700;font-size:12px;cursor:pointer;color:var(--mute)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+@media(max-width:480px){.form{grid-template-columns:1fr}}
+@media print{
+ body{background:#fff!important;color:#000!important;padding:0!important}
+ .top,.tabs,#modal,.no-print{display:none!important}
+ main{max-width:100%!important;padding:0!important}
+ .card{border:1px solid #ccc!important;box-shadow:none!important;break-inside:avoid}
+ .hero{background:#1F6FD1!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style></head><body>
+<div class="top"><h1>AccLedger<small>Buku kas jual beli akun · oleh Nikaael</small></h1><span id="sync" class="note" style="color:#fff;opacity:.85"></span><button id="lockBtn" style="display:none" aria-label="Kunci aplikasi">Kunci</button><button id="th" aria-label="Ganti tema">Tema</button></div>
+<main id="main"></main>
+<nav class="tabs" id="tabs" aria-label="Navigasi"></nav>
+<div id="modal"></div>
+<div id="lock"></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const fmtD=s=>s?s.split('-').reverse().join('/'):'';
+const diff=(a,b)=>Math.round((parse(a)-parse(b))/864e5);
+const addD=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const T=()=>iso(new Date());
+const MON=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const has=v=>v!==''&&v!=null;
+const N=v=>(+v)||0;
+const Rp=n=>{n=Math.round(n||0);return(n<0?'-Rp ':'Rp ')+Math.abs(n).toLocaleString('id-ID')};
+const P0=x=>Math.round((x||0)*100)+'%';
+const up1000=x=>Math.ceil(Math.round(x*1e6)/1e6/1000)*1000;
+const cls=n=>n<0?'neg':n>0?'pos':'';
+const SEC_KEYS=[['email','Email sudah diganti / diamankan'],['device','Perangkat lama sudah di-logout'],['history','Riwayat login / 3rd party bersih'],['data','Data pemulihan / bukti top-up ada']];
+const DEF_W=()=>[{id:'w1',name:'Kas Utama / Tunai',init:0},{id:'w2',name:'DANA',init:0},{id:'w3',name:'GoPay',init:0},{id:'w4',name:'BCA',init:0},{id:'w5',name:'SeaBank',init:0}];
+const DEF=()=>({
+ settings:{
+  games:['MLBB','FF','PUBG','Genshin','Roblox','Lainnya'],
+  plats:['Facebook','Telegram','WhatsApp','Discord','Marketplace','Lainnya'],
+  binds:['Single Bind','Moonton','Google','Facebook','VK','Supercell','HoYoverse','Lainnya'],
+  srcs:['Tabungan','Uang saku','Hasil usaha','Pinjaman','Lainnya'],
+  prives:['Makan & Minum','Transportasi','Kuliah','Pulsa & Internet','Hiburan','Tabungan','Lainnya'],
+  opscats:['Iklan / Promote','Kuota & Internet','Jasa Joki / Rawat','Tools & Aplikasi','Admin Bank / Transfer','Lainnya'],
+  notecats:['Pelajaran','Masalah','Kontak Rekber','Target','Pengingat','Lainnya'],
+  modal0:0,fee:0,margin:.15,stale:30,y0:new Date().getFullYear(),monthlyTarget:0,pin:''
+ },
+ wallets:DEF_W(),transfers:[],ops:[],contacts:[],
+ tx:[],modal:[],prive:[],notes:[],
+ calc:{mode:'std',pbuy:'',fbuy:'',other:'',fee:'',margin:'',plan:'',tiSell:'',tiVal:'',tiCash:''},
+ seq:{tx:0,m:0,p:0,n:0,o:0,c:0,w:5,tr:0}
+});
+let S=DEF(),V={tab:'dash',tf:{q:'',st:'',game:'',plat:''},dp:{m:0,y:'all'},cf:'',kf:'',unlocked:false,pinBuf:''};
+const Store={
+ save(){try{localStorage.setItem('accledger.v1',JSON.stringify(S));setSync('tersimpan')}catch(e){setSync('gagal simpan')}},
+ load(){try{const t=localStorage.getItem('accledger.v1');return t?JSON.parse(t):null}catch(e){return null}}
+};
+function setSync(t){const e=$('#sync');if(e)e.textContent=t}
+function merge(o){
+ const b=DEF();
+ const m={...b,...o,settings:{...b.settings,...(o.settings||{})},calc:{...b.calc,...(o.calc||{})},seq:{...b.seq,...(o.seq||{})}};
+ if(!Array.isArray(m.wallets)||!m.wallets.length)m.wallets=DEF_W();
+ ['transfers','ops','contacts','tx','modal','prive','notes'].forEach(k=>{if(!Array.isArray(m[k]))m[k]=[]});
+ return m;
+}
+function commit(){Store.save();render()}
+const defW=()=>S.wallets[0]?.id||'w1';
+const wName=id=>S.wallets.find(w=>w.id===id)?.name||'Kas Utama';
+
+/* ---------- Core Accounting & Business Logic ---------- */
+function secCount(sec){if(!sec||typeof sec!=='object')return 0;return SEC_KEYS.filter(([k])=>!!sec[k]).length}
+function calc(t){
+ const e=has(t.pbuy)?+t.pbuy:null,h=has(t.psell)?+t.psell:null,s=S.settings;
+ const Nn=e==null?null:e+N(t.fbuy),O=h==null?null:h-N(t.fsell);
+ const Pn=(e==null||h==null)?null:O-Nn-N(t.other);
+ const isBooked=e!=null&&h==null&&(!!t.booked||N(t.dpAmt)>0);
+ const status=e==null?'':h!=null?(Pn>0?'Untung':Pn<0?'Rugi':'Impas'):isBooked?'Booked / DP':'Belum laku';
+ const margin=(Pn==null||!Nn)?null:Pn/Nn;
+ const lama=!t.buy?null:t.sell?diff(t.sell,t.buy):diff(T(),t.buy);
+ const open=status==='Belum laku';
+ const bep=(open||isBooked)?up1000((Nn+N(t.other))/(1-s.fee)):null;
+ const target=(open||isBooked)?up1000((Nn+N(t.other))*(1+s.margin)/(1-s.fee)):null;
+ const deal=has(t.dealPrice)?N(t.dealPrice):target;
+ const dpSisa=isBooked?Math.max(0,deal-N(t.dpAmt)):0;
+ const warDays=N(t.warrantyDays);
+ const warEnd=(h!=null&&t.sell&&warDays>0)?addD(t.sell,warDays):'';
+ const warLeft=warEnd?diff(warEnd,T()):null;
+ return{...t,N:Nn,O,P:Pn,status,margin,lama,bep,target,open,isBooked,deal,dpSisa,warDays,warEnd,warLeft,secOk:secCount(t.sec),cek:cek(t)}
+}
+function cek(t){
+ const any=[t.buy,t.game,t.desc,t.pbuy,t.fbuy,t.sell,t.psell,t.fsell,t.other,t.dpAmt].some(has);if(!any)return'';
+ if(!has(t.pbuy))return'Isi harga beli';if(!t.buy)return'Isi tgl beli';if(!t.game)return'Pilih game';
+ if(has(t.psell)&&!t.sell)return'Isi tgl jual';if(t.sell&&!has(t.psell))return'Isi harga jual';if(t.sell&&t.buy&&t.sell<t.buy)return'Tgl jual sebelum tgl beli';
+ if(N(t.fbuy)>+t.pbuy)return'Fee beli lebih besar dari harga';if(has(t.psell)&&N(t.fsell)>N(t.psell))return'Fee jual lebih besar dari harga';
+ if(t.dpDue&&t.dpDate&&t.dpDue<t.dpDate)return'Jatuh tempo DP sebelum tgl DP';
+ return'OK'
+}
+const rows=()=>S.tx.map(calc);
+const sum=(a,f)=>a.reduce((s,x)=>s+(typeof f==='function'?f(x):N(x[f])),0);
+
+function walletBalances(){
+ const dw=defW(),bal={};
+ S.wallets.forEach(w=>{bal[w.id]=N(w.init)});
+ bal[dw]=(bal[dw]||0)+N(S.settings.modal0);
+ S.modal.forEach(m=>{const w=bal[m.wallet]!=null?m.wallet:dw;bal[w]+=N(m.amt)});
+ S.prive.forEach(p=>{const w=bal[p.wallet]!=null?p.wallet:dw;bal[w]-=N(p.amt)});
+ S.ops.forEach(o=>{const w=bal[o.wallet]!=null?o.wallet:dw;bal[w]-=N(o.amt)});
+ S.transfers.forEach(tr=>{
+  const wf=bal[tr.from]!=null?tr.from:dw,wt=bal[tr.to]!=null?tr.to:dw;
+  bal[wf]-=(N(tr.amt)+N(tr.fee));bal[wt]+=N(tr.amt);
+ });
+ rows().forEach(x=>{
+  const wb=bal[x.wBuy]!=null?x.wBuy:dw;
+  if(x.N!=null)bal[wb]-=(N(x.N)+N(x.other));
+  if(has(x.psell)){
+   const ws=bal[x.wSell]!=null?x.wSell:dw;
+   const cashIn=x.tradeIn?(N(x.tradeCash)-N(x.fsell)):N(x.O);
+   bal[ws]+=cashIn;
+  }else if(x.isBooked&&N(x.dpAmt)>0){
+   const wd=bal[x.wDp]!=null?x.wDp:(bal[x.wSell]!=null?x.wSell:dw);
+   bal[wd]+=N(x.dpAmt);
+  }
+ });
+ return bal;
+}
+
+function ringkas(){
+ const r=rows(),s=S.settings,sold=r.filter(x=>has(x.psell));
+ const c10=sum(r,x=>N(x.N)),c11=sum(r.filter(x=>x.open||x.isBooked),x=>N(x.N)),c12=sum(r,x=>N(x.O));
+ const c13=sum(S.tx,'fbuy')+sum(S.tx,'fsell'),c14=sum(S.tx,'other');
+ const opsTot=sum(S.ops,'amt')+sum(S.transfers,'fee');
+ const c16=sum(r,x=>N(x.P))-opsTot;
+ const c6=sold.length,c25=sum(S.modal,'amt'),c26=sum(S.modal.filter(m=>m.src==='Pinjaman'),'amt');
+ const wInit=sum(S.wallets,'init'),c27=N(s.modal0)+wInit+c25,c28=sum(S.prive,'amt');
+ const dpHeld=sum(r.filter(x=>x.isBooked),x=>N(x.dpAmt));
+ const soldN=sum(sold,x=>N(x.N));const lamaA=sold.filter(x=>x.lama!=null&&x.lama>=0);
+ const kas=sum(S.wallets,w=>walletBalances()[w.id]||0);
+ return{
+  buy:S.tx.filter(x=>has(x.pbuy)).length,sold:c6,open:r.filter(x=>x.open).length,booked:r.filter(x=>x.isBooked).length,
+  modalOut:c10,held:c11,recv:c12,fee:c13,other:c14,opsTot,grossProfit:sum(r,x=>N(x.P)),profit:c16,
+  avg:c6?sum(r,x=>N(x.P))/c6:0,margin:c6&&soldN?sum(r,x=>N(x.P))/soldN:0,
+  win:c6?r.filter(x=>x.status==='Untung').length/c6:0,loss:r.filter(x=>x.status==='Rugi').length,
+  lama:lamaA.length?sum(lamaA,x=>x.lama)/lamaA.length:0,
+  modal0:N(s.modal0)+wInit,add:c25,loan:c26,modalTot:c27,prive:c28,kept:c16-c28,kas,dpHeld,
+  priveOk:c28<=Math.max(c16,0)?'Aman: prive dari untung bersih':'Awas: prive melebihi untung bersih',
+  stock:sum(r.filter(x=>x.open||x.isBooked),x=>N(x.target))
+ }
+}
+function range(){const p=V.dp;if(p.y==='all')return['2000-01-01','2100-12-31'];const y=p.y;if(!p.m)return[y+'-01-01',y+'-12-31'];const e=new Date(y,p.m,0).getDate();return[`${y}-${pad(p.m)}-01`,`${y}-${pad(p.m)}-${pad(e)}`]}
+const inR=(d,a,b)=>!!d&&d>=a&&d<=b;
+function dash(){
+ const[a,b]=range(),r=rows();
+ const soldP=r.filter(x=>inR(x.sell,a,b)&&has(x.psell));
+ const grossP=sum(r.filter(x=>inR(x.sell,a,b)),x=>N(x.P));
+ const opsP=sum(S.ops.filter(o=>inR(o.date,a,b)),'amt')+sum(S.transfers.filter(tr=>inR(tr.date,a,b)),'fee');
+ const profit=grossP-opsP,omz=sum(r.filter(x=>inR(x.sell,a,b)),x=>N(x.O)),K9=sum(soldP,x=>N(x.N));
+ const buyP=r.filter(x=>inR(x.buy,a,b)&&has(x.pbuy));const open=r.filter(x=>x.open),booked=r.filter(x=>x.isBooked);
+ const lamaP=soldP.filter(x=>x.lama!=null&&x.lama>=0);
+ return{
+  profit,grossP,opsP,omz,sold:soldP.length,margin:K9?grossP/K9:0,
+  win:soldP.length?soldP.filter(x=>x.status==='Untung').length/soldP.length:0,loss:soldP.filter(x=>x.status==='Rugi').length,
+  buy:buyP.length,buyModal:sum(buyP,x=>N(x.N)),open:open.length,booked:booked.length,
+  old:open.filter(x=>x.lama>S.settings.stale).length,held:sum([...open,...booked],x=>N(x.N)),
+  lama:lamaP.length?sum(lamaP,x=>x.lama)/lamaP.length:0,prive:sum(S.prive.filter(p=>inR(p.date,a,b)),'amt'),
+  stock:sum([...open,...booked],x=>N(x.target)),warn:r.filter(x=>x.cek&&x.cek!=='OK').length,soldP,a,b,r
+ }
+}
+
+/* ---------- Widgets & Utilities ---------- */
+const stat=(l,v,s,c)=>`<div class="stat"><div class="l">${l}</div><div class="v ${c||''}">${v}</div><div class="s">${s||''}</div></div>`;
+const opt=(arr,sel,blank)=>(blank!=null?`<option value="">${blank}</option>`:'')+arr.map(a=>{const v=typeof a==='object'?a.v:a,lb=typeof a==='object'?a.l:a;return`<option value="${esc(v)}"${v===sel?' selected':''}>${esc(lb)}</option>`}).join('');
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2000)}
+function modal(html,onSubmit,onInput){
+ const m=$('#modal');m.innerHTML=`<div class="modalbg" id="mbg"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;
+ $('#mbg').onclick=e=>{if(e.target.id==='mbg')closeModal()};
+ const f=m.querySelector('form');
+ if(f&&onSubmit)f.onsubmit=e=>{e.preventDefault();onSubmit(Object.fromEntries(new FormData(f)))};
+ if(f&&onInput){f.oninput=()=>onInput(Object.fromEntries(new FormData(f)));onInput(Object.fromEntries(new FormData(f)))}
+ m.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeModal)
+}
+const closeModal=()=>{$('#modal').innerHTML=''};
+function confirmBox(msg,yes,label){modal(`<h2>Konfirmasi</h2><div>${esc(msg)}</div><div class="row"><button class="btn bad" id="cy">${label||'Ya, hapus'}</button><button class="btn ghost" data-close>Batal</button></div>`);$('#cy').onclick=()=>{closeModal();yes()}}
+function downloadFile(content,filename,mime){
+ try{
+  const blob=content instanceof Blob?content:new Blob([content],{type:mime});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');
+  a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);return true;
+ }catch(e){return false}
+}
+function gbars(labels,series,o={}){
+ const W=360,H=145,n=labels.length,k=series.length;const all=series.flatMap(s=>s.v);const mx=Math.max(1,...all),mn=Math.min(0,...all);const span=mx-mn;
+ const y=v=>6+(mx-v)/span*(H-20);const bw=W/n;let s=`<svg viewBox="0 0 ${W} ${H+30}" role="img" aria-label="${esc(o.label||'grafik')}"><line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--mute)" stroke-width="1"/>`;
+ labels.forEach((l,i)=>{
+  series.forEach((se,j)=>{const w=bw*.8/k,x=i*bw+bw*.1+j*w,v=se.v[i],y0=y(0),y1=y(v);s+=`<rect x="${x}" y="${Math.min(y0,y1)}" width="${w}" height="${Math.max(0.5,Math.abs(y1-y0))}" rx="2" fill="${j?'var(--bar2)':'var(--bar)'}"/>`});
+  s+=`<text x="${i*bw+bw/2}" y="${H+14}" font-size="${n>8?7.5:9}" text-anchor="middle" fill="var(--mute)">${esc(l)}</text>`
+ });
+ s+=`</svg><div class="note">${series.map((se,j)=>`<span style="color:${j?'var(--bar2)':'var(--bar)'}">■</span> ${esc(se.n)}`).join(' &nbsp; ')}</div>`;return s
+}
+
+/* ---------- Navigation Tabs ---------- */
+const TABS=[
+ ['dash','Dashboard','<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>'],
+ ['tx','Transaksi','<path d="M7 4v14M7 18l-3-3M7 18l3-3M17 20V6M17 6l-3 3M17 6l3 3"/>'],
+ ['sum','Ringkasan','<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'],
+ ['kal','Kalkulator','<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/>'],
+ ['wal','Dompet','<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M16 12h4M2 9h20"/>'],
+ ['ops','Operasional','<path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>'],
+ ['mod','Modal','<path d="M12 3v18M16 7H10a3 3 0 000 6h4a3 3 0 010 6H8"/>'],
+ ['pri','Prive','<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/>'],
+ ['con','Kontak','<path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>'],
+ ['cat','Catatan','<path d="M5 3h10l4 4v14H5zM14 3v5h5M8 13h8M8 17h6"/>'],
+ ['set','Setelan','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>']
+];
+
+function renderLock(){
+ const el=$('#lock'),btn=$('#lockBtn');
+ const hasPin=!!(S.settings.pin&&S.settings.pin.length>=4);
+ if(btn)btn.style.display=hasPin?'inline-block':'none';
+ if(!hasPin||V.unlocked){el.innerHTML='';return}
+ const len=S.settings.pin.length;
+ const dots=Array.from({length:len},(_,i)=>`<span class="${i<V.pinBuf.length?'on':''}"></span>`).join('');
+ el.innerHTML=`<div class="lockscr"><div style="text-align:center"><h2>AccLedger Terkunci</h2><div class="note">Masukkan PIN ${len} digit untuk membuka buku kas</div></div><div class="dots">${dots}</div><div class="pad">${[1,2,3,4,5,6,7,8,9,'C',0,'⌫'].map(k=>`<button type="button" data-pin="${k}">${k}</button>`).join('')}</div><button class="btn ghost sm" id="forgotPin">Lupa PIN / Pulihkan JSON</button></div>`;
+ $('#forgotPin').onclick=()=>restoreForm(true);
+}
+
+function render(){
+ $('#tabs').innerHTML=TABS.map(t=>`<button class="tab${V.tab===t[0]?' on':''}" data-tab="${t[0]}"><svg viewBox="0 0 24 24">${t[2]}</svg>${t[1]}</button>`).join('');
+ const fn={dash:vDash,tx:vTx,sum:vSum,kal:vKal,wal:vWal,ops:vOps,mod:vMod,pri:vPri,con:vCon,cat:vCat,set:vSet}[V.tab];
+ const y=window.scrollY;
+ $('#main').innerHTML=fn()+`<div class="credit">AccLedger · dibuat oleh Nikaael · open source</div>`;
+ window.scrollTo(0,y);
+ if(V.tab==='kal')kalOut();
+ renderLock();
+}
+
+/* ---------- 1. DASHBOARD (with Target Profit & Reminders/Warranty) ---------- */
+function getReminders(){
+ const today=T(),r=rows(),out=[];
+ r.forEach(x=>{
+  if(x.isBooked){
+   const d=x.dpDue?diff(x.dpDue,today):null;
+   if(d!=null&&d<=3)out.push({lv:d<0?'bad':'warn',txt:`DP #${x.no} (${x.desc||x.game}) ${d<0?'lewat jatuh tempo '+Math.abs(d)+' hari':d===0?'jatuh tempo HARI INI':'jatuh tempo '+d+' hari lagi'} · sisa ${Rp(x.dpSisa)}`,id:x.id});
+  }
+  if(has(x.psell)&&x.warDays>0&&x.warLeft!=null&&x.warLeft>=0&&x.warLeft<=7){
+   out.push({lv:'ok',txt:`Garansi #${x.no} (${x.desc||x.game}) sisa ${x.warLeft} hari (s.d. ${fmtD(x.warEnd)})`,id:x.id});
+  }
+ });
+ S.modal.filter(m=>m.src==='Pinjaman'&&m.dueDate).forEach(m=>{
+  const d=diff(m.dueDate,today);
+  if(d<=7)out.push({lv:d<0?'bad':'warn',txt:`Pinjaman modal ${Rp(m.amt)} (${m.note||'Pinjaman'}) ${d<0?'lewat jatuh tempo '+Math.abs(d)+' hari':d===0?'jatuh tempo HARI INI':'jatuh tempo '+d+' hari lagi'}`});
+ });
+ return out;
+}
+
+function vDash(){
+ const d=dash(),p=V.dp,s=S.settings,R=ringkas();
+ const years=['all',...Array.from({length:13},(_,i)=>s.y0+i)];
+ const ttl=p.y==='all'?'Semua waktu':p.m?`${MON[p.m-1]} ${p.y}`:`Tahun ${p.y}`;
+ let h=`<div class="card no-print"><div class="form"><label>Bulan<select data-dp="m"><option value="0"${!p.m?' selected':''}>Semua bulan</option>${MON.map((m,i)=>`<option value="${i+1}"${p.m==i+1?' selected':''}>${m}</option>`).join('')}</select></label>
+ <label>Tahun<select data-dp="y">${years.map(y=>`<option value="${y}"${p.y==y?' selected':''}>${y==='all'?'Semua tahun':y}</option>`).join('')}</select></label></div><div class="row" style="margin-top:8px"><span class="note sp">Periode: <b>${ttl}</b></span><button class="btn sm ghost" id="printRpt">🖨 Laporan PDF</button></div></div>`;
+
+ // Target Profit Progress calculation
+ let targetHtml='';
+ if(N(s.monthlyTarget)>0){
+  const mult=(p.y!=='all'&&!p.m)?12:1;
+  const tgt=N(s.monthlyTarget)*mult;
+  const curProfit=(p.y==='all')?sum(d.r.filter(x=>inR(x.sell,T().slice(0,7)+'-01',T().slice(0,7)+'-31')),x=>N(x.P))-sum(S.ops.filter(o=>inR(o.date,T().slice(0,7)+'-01',T().slice(0,7)+'-31')),'amt'):d.profit;
+  const lblTgt=(p.y==='all')?'Target bulan ini':(p.m?`Target ${MON[p.m-1]}`:`Target tahun ${p.y}`);
+  const pct=Math.max(0,Math.min(100,Math.round(curProfit/tgt*100)));
+  const rem=tgt-curProfit;
+  targetHtml=`<div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.25)"><div class="row" style="font-size:12px"><span class="sp"><b>${lblTgt}:</b> ${Rp(curProfit)} / ${Rp(tgt)}</span><b>${Math.round(curProfit/tgt*100)}%</b></div><div class="pbar"><i style="width:${pct}%"></i></div><div class="s">${rem>0?'Kurang '+Rp(rem)+' lagi untuk capai target':'Target terlampaui +'+Rp(Math.abs(rem))+'!'}</div></div>`;
+ }
+
+ h+=`<div class="card hero"><div class="l">Untung bersih (setelah operasional)</div><div class="v">${Rp(d.profit)}</div><div class="s">${d.sold} terjual · omzet ${Rp(d.omz)} · ops ${Rp(d.opsP)}</div>${targetHtml}</div>`;
+
+ // Reminders & Alerts
+ const rems=getReminders();
+ if(rems.length){
+  h+=`<div class="card"><h3>Pengingat & jatuh tempo (${rems.length})</h3><div class="list">${rems.map(x=>`<div class="alertbox ${x.lv}" ${x.id?`data-edit-t="${x.id}" style="cursor:pointer"`:''}>${esc(x.txt)}</div>`).join('')}</div></div>`;
+ }
+
+ h+=`<div class="grid">${stat('Omzet (total terima)',Rp(d.omz),'setelah fee rekber jual')}${stat('Margin kotor rata-rata',P0(d.margin),d.sold?`rata-rata ${Rp(d.grossP/d.sold)} / akun`:'belum ada terjual')}${stat('Win rate',P0(d.win),d.loss+' transaksi rugi')}${stat('Akun dibeli',d.buy,'modal '+Rp(d.buyModal))}${stat('Stok siap jual',d.open,`${d.booked} booked/DP · ${d.old} lama`)}${stat('Modal tertahan',Rp(d.held),'stok bebas + booked')}${stat('Biaya operasional',Rp(d.opsP),'iklan, kuota, joki, admin')}${stat('Saldo kas sekarang',Rp(R.kas),'gabungan semua dompet',cls(R.kas))}${stat('Rata-rata laku',Math.round(d.lama*10)/10+' hari','dari beli sampai laku')}${stat('Prive (periode)',Rp(d.prive),R.priveOk)}${stat('Nilai stok (target)',Rp(d.stock),'estimasi jika semua laku')}${stat('Peringatan data',d.warn,d.warn?'cek status di Transaksi':'semua data beres',d.warn?'neg':'')}</div>`;
+
+ const g=s.games.map(n=>{const rr=d.r.filter(x=>x.game===n);const so=rr.filter(x=>inR(x.sell,d.a,d.b)&&has(x.psell));const pr=sum(rr.filter(x=>inR(x.sell,d.a,d.b)),x=>N(x.P)),mod=sum(so,x=>N(x.N));
+  return{n,buy:rr.filter(x=>inR(x.buy,d.a,d.b)&&has(x.pbuy)).length,sold:so.length,open:rr.filter(x=>x.open||x.isBooked).length,omz:sum(rr.filter(x=>inR(x.sell,d.a,d.b)),x=>N(x.O)),pr,margin:mod?pr/mod:0,win:so.length?so.filter(x=>x.status==='Untung').length/so.length:0}});
+ h+=`<div class="card chartwrap"><h3>Performa per game</h3><div class="scroll"><table><tr><th>Game</th><th>Dibeli</th><th>Terjual</th><th>Stok</th><th>Omzet</th><th>Untung</th><th>Margin</th><th>Win rate</th></tr>${g.map(x=>`<tr><td>${esc(x.n)}</td><td>${x.buy}</td><td>${x.sold}</td><td>${x.open}</td><td>${Rp(x.omz)}</td><td class="${cls(x.pr)}">${Rp(x.pr)}</td><td>${P0(x.margin)}</td><td>${P0(x.win)}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td>${sum(g,'buy')}</td><td>${sum(g,'sold')}</td><td>${sum(g,'open')}</td><td>${Rp(sum(g,'omz'))}</td><td>${Rp(sum(g,'pr'))}</td><td>${P0(d.margin)}</td><td>${P0(sum(g,'sold')?d.soldP.filter(x=>x.status==='Untung'&&s.games.includes(x.game)).length/sum(g,'sold'):0)}</td></tr></table></div>${gbars(g.map(x=>x.n),[{n:'Omzet',v:g.map(x=>x.omz)},{n:'Untung',v:g.map(x=>x.pr)}],{label:'Omzet dan untung per game'})}</div>`;
+
+ const pl=s.plats.map(n=>{const so=d.r.filter(x=>x.plat===n&&inR(x.sell,d.a,d.b));const sd=so.filter(x=>has(x.psell));const pr=sum(so,x=>N(x.P));return{n,sold:sd.length,omz:sum(so,x=>N(x.O)),pr,mod:sum(sd,x=>N(x.N))}});const to=sum(pl,'omz'),tp=sum(pl,'pr');
+ h+=`<div class="card"><h3>Performa per platform jual</h3><div class="scroll"><table><tr><th>Platform</th><th>Terjual</th><th>Omzet</th><th>Untung</th><th>Margin</th><th>% omzet</th></tr>${pl.map(x=>`<tr><td>${esc(x.n)}</td><td>${x.sold}</td><td>${Rp(x.omz)}</td><td class="${cls(x.pr)}">${Rp(x.pr)}</td><td>${P0(x.mod?x.pr/x.mod:0)}</td><td>${P0(to?x.omz/to:0)}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td>${sum(pl,'sold')}</td><td>${Rp(to)}</td><td>${Rp(tp)}</td><td>${P0(d.margin)}</td><td>${to?'100%':'0%'}</td></tr></table></div></div>`;
+
+ const old=d.r.filter(x=>x.open||x.isBooked).map((x,i)=>({x,i})).sort((p,q)=>(q.x.lama-p.x.lama)||(q.i-p.i)).slice(0,10).map(o=>o.x);
+ h+=`<div class="card"><h3>Stok belum laku · 10 terlama</h3>${old.length?'<div class="scroll"><table><tr><th>Kode / Deskripsi</th><th>Game</th><th>Bind</th><th>Modal</th><th>Umur</th><th>Harga min</th><th>Target</th><th>Status</th></tr>'+old.map(x=>`<tr><td>${esc(x.desc||'-')}</td><td>${esc(x.game)}</td><td>${esc(x.bind||'-')}</td><td>${Rp(x.N)}</td><td>${x.lama} hr</td><td>${Rp(x.bep)}</td><td>${Rp(x.target)}</td><td><span class="pill ${x.isBooked?'blue':x.lama>s.stale?'bad':'ok'}">${x.isBooked?'Booked':x.lama>s.stale?'Stok lama':'Normal'}</span></td></tr>`).join('')+'</table></div>':'<div class="empty">Tidak ada stok belum laku.</div>'}</div>`;
+
+ const yr=p.y==='all'?new Date().getFullYear():p.y;const mo=MON.map((n,i)=>{const e=new Date(yr,i+1,0).getDate(),a=`${yr}-${pad(i+1)}-01`,b=`${yr}-${pad(i+1)}-${pad(e)}`;const so=d.r.filter(x=>inR(x.sell,a,b));
+  const opM=sum(S.ops.filter(q=>inR(q.date,a,b)),'amt')+sum(S.transfers.filter(q=>inR(q.date,a,b)),'fee');
+  return{n:n.slice(0,3),buy:d.r.filter(x=>inR(x.buy,a,b)&&has(x.pbuy)).length,sold:so.filter(x=>has(x.psell)).length,omz:sum(so,x=>N(x.O)),pr:sum(so,x=>N(x.P))-opM,ops:opM,pv:sum(S.prive.filter(q=>inR(q.date,a,b)),'amt')}});
+ h+=`<div class="card chartwrap"><h3>Tren bulanan ${yr}</h3>${gbars(mo.map(x=>x.n),[{n:'Omzet',v:mo.map(x=>x.omz)},{n:'Untung bersih',v:mo.map(x=>x.pr)}],{label:'Tren bulanan'})}<div class="scroll" style="margin-top:8px"><table><tr><th>Bulan</th><th>Dibeli</th><th>Terjual</th><th>Omzet</th><th>Ops</th><th>Untung</th><th>Prive</th></tr>${mo.map((x,i)=>`<tr><td>${MON[i]}</td><td>${x.buy}</td><td>${x.sold}</td><td>${Rp(x.omz)}</td><td>${Rp(x.ops)}</td><td class="${cls(x.pr)}">${Rp(x.pr)}</td><td>${Rp(x.pv)}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td>${sum(mo,'buy')}</td><td>${sum(mo,'sold')}</td><td>${Rp(sum(mo,'omz'))}</td><td>${Rp(sum(mo,'ops'))}</td><td>${Rp(sum(mo,'pr'))}</td><td>${Rp(sum(mo,'pv'))}</td></tr></table></div></div>`;
+ return h
+}
+
+/* ---------- 2. TRANSAKSI (Booking/DP, Bind/Sec, Promo, Kwitansi, Duplikat, Borongan, Trade-In) ---------- */
+function vTx(){
+ const f=V.tf,s=S.settings;let r=rows();const R=ringkas();
+ r=r.filter(x=>(!f.st||x.status===f.st)&&(!f.game||x.game===f.game)&&(!f.plat||x.plat===f.plat)&&(!f.q||[x.desc,x.accId,x.bind,x.buyer,x.supplier,x.rekber,x.note,x.game,x.plat,x.no].join(' ').toLowerCase().includes(f.q.toLowerCase()))).sort((a,b)=>b.no-a.no);
+ return`<div class="card"><div class="note" style="font-weight:700;color:var(--ink)">Dibeli ${R.buy} · Terjual ${R.sold} · Booked ${R.booked} · Stok ${R.open} · Untung <span class="${cls(R.profit)}">${Rp(R.profit)}</span></div></div>
+ <div class="card"><div class="row" style="margin-bottom:10px"><h3 style="margin:0" class="sp">Daftar transaksi</h3><button class="btn ghost sm" id="batchT">+ Borongan</button><button class="btn" id="addT">+ Transaksi</button></div>
+ <div class="form" style="margin-bottom:10px"><label class="full">Cari<input id="tq" value="${esc(f.q)}" placeholder="kode, ID akun, bind, pembeli, rekber, catatan"></label><label>Status<select data-tf="st">${opt(['Belum laku','Booked / DP','Untung','Rugi','Impas'],f.st,'Semua')}</select></label><label>Game<select data-tf="game">${opt(s.games,f.game,'Semua')}</select></label><label class="full">Platform<select data-tf="plat">${opt(s.plats,f.plat,'Semua')}</select></label></div>
+ <div class="list">${r.length?r.map(tItem).join(''):'<div class="empty">'+(S.tx.length?'Tidak ada transaksi yang cocok.':'Belum ada transaksi. Ketuk "+ Transaksi" untuk mencatat pembelian akun pertama.')+'</div>'}</div></div>`
+}
+function tItem(x){
+ const c=x.status==='Untung'?'ok':x.status==='Rugi'?'bad':x.isBooked?'blue':x.status==='Belum laku'?(x.lama>S.settings.stale?'bad':'warn'):'gray';
+ const bl=x.buyer&&S.contacts.some(k=>k.status==='Blacklist'&&k.name.toLowerCase()===x.buyer.toLowerCase());
+ return`<div class="item" data-edit-t="${x.id}"><div class="row"><span class="note">#${x.no}</span><span class="t sp">${esc(x.desc||'(tanpa kode)')}</span><span class="pill ${c}">${x.status||'—'}</span></div>
+ <div class="m"><span class="pill blue">${esc(x.game||'?')}</span>${x.bind?`<span class="pill">${esc(x.bind)}</span>`:''}${x.accId?`<span>ID: ${esc(x.accId)}</span>`:''}${x.plat?`<span>${esc(x.plat)}</span>`:''}<span>beli ${fmtD(x.buy)}</span>${x.sell?`<span>jual ${fmtD(x.sell)}</span>`:''}<span>${x.lama!=null?x.lama+' hr':''}</span><span class="pill ${x.secOk===4?'ok':'gray'}">🔒 ${x.secOk}/4</span>${x.warLeft!=null&&x.warLeft>=0?`<span class="pill ok">Garansi ${x.warLeft}hr</span>`:''}${bl?`<span class="pill bad">⚠ Pembeli Blacklist</span>`:''}</div>
+ <div class="kv"><div><div class="k">Total modal</div><b>${x.N==null?'–':Rp(x.N)}</b></div><div><div class="k">${x.isBooked?'DP / Sisa':'Total terima'}</div><b>${x.isBooked?`${Rp(x.dpAmt)} / ${Rp(x.dpSisa)}`:(x.O==null?'–':Rp(x.O))}</b></div><div><div class="k">Untung bersih</div><b class="${cls(x.P)}">${x.P==null?'–':Rp(x.P)}</b></div><div><div class="k">Margin</div><b>${x.margin==null?'–':P0(x.margin)}</b></div>${(x.open||x.isBooked)?`<div><div class="k">Harga min (BEP)</div><b>${Rp(x.bep)}</b></div><div><div class="k">Harga target</div><b>${Rp(x.target)}</b></div>`:''}</div>
+ <div class="row" style="margin-top:2px" onclick="event.stopPropagation()">${(x.open||x.isBooked)?`<button class="btn sm ghost" data-promo="${x.id}">📣 Promo</button>`:''}<button class="btn sm ghost" data-kwit="${x.id}">🧾 Kwitansi</button><button class="btn sm ghost" data-dup="${x.id}">📋 Duplikat</button></div>
+ ${x.cek&&x.cek!=='OK'?`<span class="pill bad">⚠ ${esc(x.cek)}</span>`:''}</div>`
+}
+
+function contactOptions(role){
+ return S.contacts.filter(c=>!role||c.role===role).map(c=>`${c.name}${c.status==='Blacklist'?' [BLACKLIST]':''}`);
+}
+
+function tForm(id,cloneFrom){
+ const s=S.settings,dw=defW();
+ const base=id?S.tx.find(x=>x.id===id):(cloneFrom?{...cloneFrom,id:undefined,no:undefined,buy:T(),sell:'',psell:'',fsell:'',booked:false,dpAmt:'',dpDate:'',dpDue:'',buyer:'',tradeIn:false}:{buy:T(),game:'',plat:'',bind:'',wBuy:dw,wSell:dw,wDp:dw,sec:{}});
+ const t={...base,sec:{...(base.sec||{})}};
+ const wOpts=S.wallets.map(w=>({v:w.id,l:w.name}));
+ const dlSup=contactOptions('Supplier').map(v=>`<option value="${esc(v)}">`).join('');
+ const dlRek=contactOptions('Rekber').map(v=>`<option value="${esc(v)}">`).join('');
+ const dlBuy=contactOptions('Pembeli').map(v=>`<option value="${esc(v)}">`).join('');
+ const showAct=!!id&&(has(t.pbuy)&&!has(t.psell));
+
+ modal(`<h2>${id?'Ubah':'Tambah'} transaksi ${id?'<span class="note">#'+t.no+'</span>':''}</h2>
+ <datalist id="dlSup">${dlSup}</datalist><datalist id="dlRek">${dlRek}</datalist><datalist id="dlBuy">${dlBuy}</datalist>
+ <form class="form">
+ <div class="full note"><b>1. Data Akun & Pembelian</b></div>
+ <label>Tgl beli *<input type="date" name="buy" required value="${t.buy||''}"></label>
+ <label>Game *<select name="game" required>${opt(s.games,t.game,'—')}</select></label>
+ <label>Status Bind<select name="bind">${opt(s.binds,t.bind,'—')}</select></label>
+ <label>ID / Server Akun<input name="accId" value="${esc(t.accId)}" placeholder="mis. 12345678 (2001)"></label>
+ <label class="full">Kode / spesifikasi akun<input name="desc" value="${esc(t.desc)}" placeholder="mis. MLBB Immortal 80 skin, Collector YSS"></label>
+ <label>Harga beli (Rp) *<input type="number" name="pbuy" inputmode="numeric" min="0" step="any" required value="${has(t.pbuy)?t.pbuy:''}"></label>
+ <label>Fee beli / rekber (Rp)<input type="number" name="fbuy" inputmode="numeric" min="0" step="any" value="${has(t.fbuy)?t.fbuy:''}"></label>
+ <label>Dompet bayar beli<select name="wBuy">${opt(wOpts,t.wBuy||dw)}</select></label>
+ <label>Supplier / Penjual asal<input name="supplier" list="dlSup" value="${esc(t.supplier)}" placeholder="nama / kontak supplier"></label>
+ <div class="full prev"><div class="note" style="margin-bottom:4px"><b>Ceklis Keamanan Akun</b></div>${SEC_KEYS.map(([k,lb])=>`<label class="chk"><input type="checkbox" name="sec_${k}"${t.sec[k]?' checked':''}>${lb}</label>`).join('')}</div>
+
+ <div class="full note"><b>2. Booking / Uang Muka (DP)</b> (isi jika akun dibooking pembeli)</div>
+ <label class="full chk"><input type="checkbox" name="booked"${t.booked||N(t.dpAmt)>0?' checked':''}>Status Booked / Sudah DP</label>
+ <label>Nominal DP masuk (Rp)<input type="number" name="dpAmt" inputmode="numeric" min="0" step="any" value="${has(t.dpAmt)?t.dpAmt:''}"></label>
+ <label>Harga deal booking (Rp)<input type="number" name="dealPrice" inputmode="numeric" min="0" step="any" value="${has(t.dealPrice)?t.dealPrice:''}" placeholder="kosong = harga target"></label>
+ <label>Tgl DP<input type="date" name="dpDate" value="${t.dpDate||''}"></label>
+ <label>Jatuh tempo pelunasan<input type="date" name="dpDue" value="${t.dpDue||''}"></label>
+ <label class="full">Dompet terima DP<select name="wDp">${opt(wOpts,t.wDp||dw)}</select></label>
+
+ <div class="full note"><b>3. Penjualan & Garansi</b> (kosongkan jika belum lunas/terjual)</div>
+ <label>Tgl jual (lunas)<input type="date" name="sell" value="${t.sell||''}"></label>
+ <label>Platform jual<select name="plat">${opt(s.plats,t.plat,'—')}</select></label>
+ <label>Harga jual total (Rp)<input type="number" name="psell" inputmode="numeric" min="0" step="any" value="${has(t.psell)?t.psell:''}"></label>
+ <label>Fee jual / rekber (Rp)<input type="number" name="fsell" inputmode="numeric" min="0" step="any" value="${has(t.fsell)?t.fsell:''}"></label>
+ <label>Biaya lain (Rp)<input type="number" name="other" inputmode="numeric" min="0" step="any" value="${has(t.other)?t.other:''}"></label>
+ <label>Dompet terima jual<select name="wSell">${opt(wOpts,t.wSell||dw)}</select></label>
+ <label>Garansi hackback (hari)<input type="number" name="warrantyDays" inputmode="numeric" min="0" value="${has(t.warrantyDays)?t.warrantyDays:''}" placeholder="0 = tanpa garansi"></label>
+ <label>Rekber yang dipakai<input name="rekber" list="dlRek" value="${esc(t.rekber)}" placeholder="nama rekber"></label>
+ <label>Pembeli<input name="buyer" list="dlBuy" value="${esc(t.buyer)}" placeholder="nama / kontak pembeli"></label>
+ <label>Catatan tambahan<input name="note" value="${esc(t.note)}"></label>
+
+ ${showAct?`<div class="full row"><button class="btn ok sm" type="button" id="settleDp">✓ Lunasi Sekarang</button><button class="btn ghost sm" type="button" id="tradeInBtn">🔄 Tukar Tambah (Trade-In)</button></div>`:''}
+ <div class="full prev" id="prev"></div>
+ <div class="full row"><button class="btn" type="submit">Simpan</button><button class="btn ghost" type="button" data-close>Batal</button><span class="sp"></span>${id?'<button class="btn bad" type="button" id="delT">Hapus</button>':''}</div></form>`,
+ d=>{
+  const sec={};SEC_KEYS.forEach(([k])=>{sec[k]=!!d['sec_'+k]});
+  const o={...t,...d,sec,booked:!!d.booked};
+  SEC_KEYS.forEach(([k])=>delete o['sec_'+k]);
+  ['pbuy','fbuy','psell','fsell','other','dpAmt','dealPrice','warrantyDays'].forEach(k=>{o[k]=has(d[k])?+d[k]:''});
+  if(has(o.psell))o.booked=false;
+  const c=cek(o);if(c&&c!=='OK'){toast('⚠ '+c);return}
+  if(id)S.tx[S.tx.findIndex(x=>x.id===id)]=o;else{S.seq.tx++;o.no=S.seq.tx;o.id='t'+o.no;S.tx.push(o)}
+  closeModal();commit();
+ },
+ d=>{
+  const sec={};SEC_KEYS.forEach(([k])=>{sec[k]=!!d['sec_'+k]});
+  const o={...t,...d,sec,booked:!!d.booked};
+  ['pbuy','fbuy','psell','fsell','other','dpAmt','dealPrice','warrantyDays'].forEach(k=>{o[k]=has(d[k])?+d[k]:''});
+  const c=calc(o);
+  const bl=d.buyer&&S.contacts.some(k=>k.status==='Blacklist'&&d.buyer.toLowerCase().includes(k.name.toLowerCase()));
+  $('#prev').innerHTML=`<div class="kv"><div><div class="k">Total modal</div><b>${c.N==null?'–':Rp(c.N)}</b></div><div><div class="k">Total terima</div><b>${c.O==null?'–':Rp(c.O)}</b></div><div><div class="k">Untung bersih</div><b class="${cls(c.P)}">${c.P==null?'–':Rp(c.P)}</b></div><div><div class="k">Status</div><b>${c.status||'–'}</b></div>${c.isBooked?`<div><div class="k">DP / Sisa</div><b>${Rp(c.dpAmt)} / ${Rp(c.dpSisa)}</b></div>`:''}${(c.open||c.isBooked)?`<div><div class="k">Harga min (BEP)</div><b>${Rp(c.bep)}</b></div><div><div class="k">Harga target</div><b>${Rp(c.target)}</b></div>`:''}</div>${bl?'<div class="neg" style="margin-top:6px">⚠ PERINGATAN: Nama pembeli ini tercatat di daftar BLACKLIST!</div>':''}${c.cek&&c.cek!=='OK'?`<div class="neg" style="margin-top:6px">⚠ ${esc(c.cek)}</div>`:''}`
+ });
+
+ if(id){
+  $('#delT').onclick=()=>confirmBox('Hapus transaksi #'+t.no+'?',()=>{S.tx=S.tx.filter(x=>x.id!==id);commit()});
+  if(showAct){
+   $('#settleDp').onclick=()=>{
+    const c=calc(t);const f=document.querySelector('#modal form');
+    if(!f.sell.value)f.sell.value=T();
+    if(!f.psell.value)f.psell.value=c.deal||c.target||c.bep||'';
+    f.booked.checked=false;f.dispatchEvent(new Event('input'));toast('Kolom penjualan diisi otomatis, klik Simpan');
+   };
+   $('#tradeInBtn').onclick=()=>tradeInModal(t);
+  }
+ }
+}
+
+/* ---------- 7. BELI BORONGAN (BATCH BUY) ---------- */
+function batchForm(){
+ const s=S.settings,dw=defW(),wOpts=S.wallets.map(w=>({v:w.id,l:w.name}));
+ modal(`<h2>Beli akun borongan</h2><div class="note">Pecah 1 transaksi pembelian borongan menjadi beberapa entri stok akun sekaligus dengan pembagian modal otomatis.</div>
+ <form class="form">
+ <label>Tgl beli *<input type="date" name="buy" required value="${T()}"></label>
+ <label>Game *<select name="game" required>${opt(s.games,'','—')}</select></label>
+ <label>Jumlah akun *<input type="number" name="qty" min="2" max="50" value="2" required></label>
+ <label>Status Bind<select name="bind">${opt(s.binds,'','—')}</select></label>
+ <label>Total harga beli (Rp) *<input type="number" name="totBuy" min="0" step="any" required></label>
+ <label>Total fee rekber beli (Rp)<input type="number" name="totFee" min="0" step="any" value="0"></label>
+ <label>Dompet bayar<select name="wBuy">${opt(wOpts,dw)}</select></label>
+ <label>Supplier<input name="supplier" placeholder="opsional"></label>
+ <label class="full">Daftar kode/spek per baris (opsional, jika kosong otomatis dinamai)<textarea name="descs" rows="4" placeholder="Akun 1: spek...&#10;Akun 2: spek..."></textarea></label>
+ <div class="full prev" id="bprev"></div>
+ <div class="full row"><button class="btn" type="submit">Buat Semua Stok</button><button class="btn ghost" type="button" data-close>Batal</button></div></form>`,
+ d=>{
+  const qty=Math.max(2,Math.min(50,Math.round(N(d.qty))));
+  const tb=Math.round(N(d.totBuy)),tf=Math.round(N(d.totFee));
+  const lines=(d.descs||'').split('\n').map(x=>x.trim()).filter(Boolean);
+  const baseB=Math.floor(tb/qty),remB=tb-baseB*qty;
+  const baseF=Math.floor(tf/qty),remF=tf-baseF*qty;
+  for(let i=0;i<qty;i++){
+   S.seq.tx++;
+   S.tx.push({
+    id:'t'+S.seq.tx,no:S.seq.tx,buy:d.buy,game:d.game,bind:d.bind,
+    desc:lines[i]||`Borongan #${i+1}/${qty}`,
+    pbuy:baseB+(i<remB?1:0),fbuy:baseF+(i<remF?1:0),
+    wBuy:d.wBuy,wSell:d.wBuy,wDp:d.wBuy,supplier:d.supplier,sec:{}
+   });
+  }
+  closeModal();commit();toast(qty+' akun borongan berhasil ditambahkan');
+ },
+ d=>{
+  const qty=Math.max(1,Math.round(N(d.qty)));const tot=N(d.totBuy)+N(d.totFee);
+  $('#bprev').innerHTML=`<div class="kv"><div><div class="k">Total modal borongan</div><b>${Rp(tot)}</b></div><div><div class="k">Rata-rata modal / akun</div><b>${Rp(tot/qty)}</b></div></div>`;
+ });
+}
+
+/* ---------- 9. TUKAR TAMBAH (TRADE-IN) ---------- */
+function tradeInModal(t){
+ const c=calc(t),wOpts=S.wallets.map(w=>({v:w.id,l:w.name}));
+ modal(`<h2>Tukar Tambah (Trade-In) · #${t.no}</h2>
+ <div class="note">Menjual stok <b>${esc(t.desc||t.game)}</b> (modal ${Rp(c.N)}) dengan skema tukar akun pembeli + tambahan uang tunai.</div>
+ <form class="form">
+ <label>Tgl transaksi *<input type="date" name="date" required value="${T()}"></label>
+ <label>Platform<select name="plat">${opt(S.settings.plats,t.plat,'—')}</select></label>
+ <label>Nilai taksir akun masuk (Rp) *<input type="number" name="taksir" min="0" required placeholder="jadi modal stok baru"></label>
+ <label>Uang tambahan diterima (Rp) *<input type="number" name="cashIn" min="0" required value="0"></label>
+ <label>Fee rekber jual (Rp)<input type="number" name="fsell" min="0" value="0"></label>
+ <label>Dompet terima uang<select name="wSell">${opt(wOpts,t.wSell||defW())}</select></label>
+ <label>Game akun masuk *<select name="newGame" required>${opt(S.settings.games,t.game,'—')}</select></label>
+ <label>Bind akun masuk<select name="newBind">${opt(S.settings.binds,'','—')}</select></label>
+ <label class="full">Kode / deskripsi akun masuk *<input name="newDesc" required placeholder="mis. Hasil TT #${t.no} - spek..."></label>
+ <label class="full">Pembeli<input name="buyer" value="${esc(t.buyer)}"></label>
+ <div class="full prev" id="tiprev"></div>
+ <div class="full row"><button class="btn" type="submit">Proses Trade-In</button><button class="btn ghost" type="button" data-close>Batal</button></div></form>`,
+ d=>{
+  const taksir=N(d.taksir),cashIn=N(d.cashIn),fsell=N(d.fsell);
+  const idx=S.tx.findIndex(x=>x.id===t.id);
+  S.tx[idx]={...t,sell:d.date,plat:d.plat,psell:taksir+cashIn,fsell,wSell:d.wSell,buyer:d.buyer,booked:false,tradeIn:true,tradeVal:taksir,tradeCash:cashIn,note:(t.note?t.note+' | ':'')+`Trade-In dgn ${d.newDesc}`};
+  S.seq.tx++;
+  S.tx.push({id:'t'+S.seq.tx,no:S.seq.tx,buy:d.date,game:d.newGame,bind:d.newBind,desc:d.newDesc,pbuy:taksir,fbuy:0,wBuy:d.wSell,wSell:d.wSell,wDp:d.wSell,supplier:d.buyer,sec:{},note:`Hasil Trade-In dari #${t.no}`});
+  closeModal();commit();toast('Tukar tambah selesai & stok baru dicatat');
+ },
+ d=>{
+  const totSell=N(d.taksir)+N(d.cashIn),netO=totSell-N(d.fsell),prof=netO-N(c.N)-N(t.other);
+  const newTarget=up1000(N(d.taksir)*(1+S.settings.margin)/(1-S.settings.fee));
+  $('#tiprev').innerHTML=`<div class="kv"><div><div class="k">Total nilai jual</div><b>${Rp(totSell)}</b></div><div><div class="k">Untung transaksi ini</div><b class="${cls(prof)}">${Rp(prof)}</b></div><div><div class="k">Modal akun baru</div><b>${Rp(N(d.taksir))}</b></div><div><div class="k">Target jual akun baru</div><b>${Rp(newTarget)}</b></div></div>`;
+ });
+}
+
+/* ---------- 4. GENERATOR TEKS PROMOSI ---------- */
+function promoModal(id){
+ const x=rows().find(z=>z.id===id);if(!x)return;
+ const mk=(style)=>{
+  const secList=SEC_KEYS.filter(([k])=>x.sec&&x.sec[k]).map(([,lb])=>`✅ ${lb}`).join('\n');
+  if(style==='short'){
+   return`🔥 READY STOK ${x.game.toUpperCase()} 🔥\n• Spek: ${x.desc||'-'}\n• Bind: ${x.bind||'-'}${x.accId?` | ID: ${x.accId}`:''}\n• Harga: ${Rp(x.deal||x.target)}\n• Rekber ON / Direct Amanah\nMinat langsung gas PM!`;
+  }
+  return`✨ *FOR SALE AKUN ${x.game.toUpperCase()}* ✨\n━━━━━━━━━━━━━━━━━━\n📌 *Kode:* #${x.no}\n🎮 *Spesifikasi:* ${x.desc||'-'}\n🔗 *Status Bind:* ${x.bind||'-'}\n${x.accId?`🆔 *ID / Server:* ${x.accId}\n`:''}🔒 *Keamanan (${x.secOk}/4):*\n${secList||'• Siap diamankan bersama pembeli'}\n━━━━━━━━━━━━━━━━━━\n💰 *Mahar:* ${Rp(x.deal||x.target)} (Nego tipis)\n🤝 *Transaksi:* Rekber Terpercaya / Direct\n\nChat sekarang sebelum keduluan! 🚀`;
+ };
+ modal(`<h2>Generator Teks Promosi · #${x.no}</h2>
+ <div class="seg"><button type="button" class="on" id="pmFull">Format Lengkap</button><button type="button" id="pmShort">Format Singkat</button></div>
+ <textarea id="pmTxt" rows="11">${esc(mk('full'))}</textarea>
+ <div class="row"><button class="btn" id="pmCopy">Salin Teks Promo</button><button class="btn ghost" data-close>Tutup</button></div>`);
+ $('#pmFull').onclick=e=>{e.target.classList.add('on');$('#pmShort').classList.remove('on');$('#pmTxt').value=mk('full')};
+ $('#pmShort').onclick=e=>{e.target.classList.add('on');$('#pmFull').classList.remove('on');$('#pmTxt').value=mk('short')};
+ $('#pmCopy').onclick=async()=>{
+  const txt=$('#pmTxt').value;
+  try{await navigator.clipboard.writeText(txt);toast('Teks promosi disalin!')}
+  catch(e){$('#pmTxt').select();document.execCommand('copy');toast('Teks dipilih / disalin')}
+ };
+}
+
+/* ---------- 8. GENERATOR KWITANSI DIGITAL (PNG CANVAS) ---------- */
+function kwitansiModal(id){
+ const x=rows().find(z=>z.id===id);if(!x)return;
+ modal(`<h2>Kwitansi Digital · #${x.no}</h2>
+ <div class="note">Bukti pembayaran & serah terima akun siap kirim ke pembeli.</div>
+ <div style="overflow:auto;text-align:center;background:var(--c1);padding:10px;border-radius:12px"><canvas id="kcv" style="max-width:100%;height:auto;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.12)"></canvas></div>
+ <div class="row"><button class="btn" id="kwDl">Unduh PNG</button><button class="btn ghost" id="kwSh">Bagikan</button><button class="btn ghost" data-close>Tutup</button></div>`);
+
+ const cv=$('#kcv'),W=720,H=860;cv.width=W;cv.height=H;
+ const ctx=cv.getContext('2d');
+ ctx.fillStyle='#FFFFFF';ctx.fillRect(0,0,W,H);
+ // Header band
+ ctx.fillStyle='#1F6FD1';ctx.fillRect(0,0,W,150);
+ ctx.fillStyle='#FFFFFF';ctx.font='800 32px system-ui,sans-serif';ctx.fillText('KWITANSI TRANSAKSI',44,64);
+ ctx.font='600 18px system-ui,sans-serif';ctx.fillStyle='rgba(255,255,255,0.88)';
+ ctx.fillText(`AccLedger · No. #${x.no} · Tanggal ${fmtD(x.sell||x.dpDate||x.buy)}`,44,104);
+
+ // Status badge
+ const stText=has(x.psell)?'LUNAS':x.isBooked?'BOOKED (DP)':'STOK TERSEDIA';
+ const stBg=has(x.psell)?'#D9F2E3':x.isBooked?'#DCEBFC':'#FFF1C9';
+ const stFg=has(x.psell)?'#1E7A4A':x.isBooked?'#1F6FD1':'#7A5B00';
+ ctx.fillStyle=stBg;ctx.beginPath();ctx.roundRect(44,175,210,42,21);ctx.fill();
+ ctx.fillStyle=stFg;ctx.font='800 18px system-ui,sans-serif';ctx.fillText(stText,68,202);
+
+ const drawRow=(y,k,v,bold)=>{
+  ctx.fillStyle='#5B7896';ctx.font='600 19px system-ui,sans-serif';ctx.fillText(k,44,y);
+  ctx.fillStyle='#14355A';ctx.font=(bold?'800 ':'700 ')+'20px system-ui,sans-serif';
+  const txt=String(v||'-');const m=ctx.measureText(txt).width;
+  ctx.fillText(txt,W-44-Math.min(m,410),y,410);
+  ctx.strokeStyle='#E4EEF9';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(44,y+16);ctx.lineTo(W-44,y+16);ctx.stroke();
+ };
+
+ let y=265;
+ drawRow(y,'Game',x.game,true);y+=54;
+ drawRow(y,'Deskripsi Akun',(x.desc||'-').slice(0,34),false);y+=54;
+ drawRow(y,'Status Bind / ID',`${x.bind||'-'}${x.accId?' · '+x.accId:''}`,false);y+=54;
+ drawRow(y,'Pembeli',x.buyer||'-',false);y+=54;
+ drawRow(y,'Platform / Rekber',`${x.plat||'-'}${x.rekber?' ('+x.rekber+')':''}`,false);y+=54;
+ if(x.warDays>0){drawRow(y,'Garansi Hackback',`${x.warDays} hari (s.d. ${fmtD(x.warEnd)})`,false);y+=54;}
+
+ // Total box
+ ctx.fillStyle='#EAF3FD';ctx.beginPath();ctx.roundRect(44,y+10,W-88,135,16);ctx.fill();
+ ctx.fillStyle='#5B7896';ctx.font='700 17px system-ui,sans-serif';
+ ctx.fillText(x.isBooked?'NOMINAL DP DITERIMA':'TOTAL PEMBAYARAN',68,y+46);
+ ctx.fillStyle='#1F6FD1';ctx.font='800 36px system-ui,sans-serif';
+ ctx.fillText(Rp(x.isBooked?x.dpAmt:(has(x.psell)?x.psell:x.target)),68,y+92);
+ if(x.isBooked){
+  ctx.fillStyle='#B3261E';ctx.font='700 18px system-ui,sans-serif';
+  ctx.fillText(`Sisa pelunasan: ${Rp(x.dpSisa)}${x.dpDue?' (tempo '+fmtD(x.dpDue)+')':''}`,68,y+126);
+ }
+
+ ctx.fillStyle='#8FAECB';ctx.font='600 16px system-ui,sans-serif';
+ ctx.fillText('Bukti transaksi resmi diterbitkan via AccLedger',44,H-36);
+
+ $('#kwDl').onclick=()=>{
+  cv.toBlob(b=>{
+   if(!b||!downloadFile(b,`kwitansi-accledger-${x.no}.png`,'image/png'))toast('Tekan lama gambar kwitansi untuk menyimpan');
+   else toast('Kwitansi PNG diunduh');
+  });
+ };
+ $('#kwSh').onclick=()=>{
+  cv.toBlob(async b=>{
+   try{
+    const f=new File([b],`kwitansi-${x.no}.png`,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:`Kwitansi #${x.no}`});return}
+   }catch(e){}
+   toast('Gunakan tombol Unduh PNG untuk menyimpan gambar');
+  });
+ };
+}
+
+/* ---------- 3. RINGKASAN KEUANGAN ---------- */
+function vSum(){
+ const R=ringkas();
+ const sec=(t,items)=>`<div class="card"><h3>${t}</h3><div class="list">${items.map(([l,v,n,c])=>`<div class="row" style="border-bottom:1px solid var(--line);padding-bottom:6px"><span class="sp">${l}${n?`<div class="note">${n}</div>`:''}</span><b class="${c||''}">${v}</b></div>`).join('')}</div></div>`;
+ return sec('Transaksi',[['Jumlah akun dibeli',R.buy],['Jumlah akun sudah laku',R.sold],['Jumlah akun Booked / DP',R.booked],['Jumlah akun stok bebas',R.open]])+
+ sec('Laba & Arus Uang',[['Total modal akun dikeluarkan',Rp(R.modalOut),'Harga beli + fee rekber beli'],['Modal tertahan di stok & booked',Rp(R.held)],['Total uang diterima dari penjualan',Rp(R.recv),'Harga jual - fee rekber jual'],['DP aktif yang sudah masuk kas',Rp(R.dpHeld),'Untuk transaksi berstatus Booked / DP'],['Total fee rekber dibayar',Rp(R.fee)],['Total biaya lain transaksi',Rp(R.other)],['Total biaya operasional usaha',Rp(R.opsTot),'Iklan, kuota, joki, admin transfer'],['UNTUNG BERSIH TOTAL',Rp(R.profit),'Untung jual dikurangi biaya operasional',cls(R.profit)],['Margin kotor rata-rata (akun laku)',P0(R.margin)],['Win rate (transaksi untung)',P0(R.win)],['Rata-rata lama terjual (hari)',Math.round(R.lama*10)/10]])+
+ sec('Modal, Kas & Prive',[['Modal awal usaha',Rp(R.modal0),'Modal awal Setelan + saldo awal dompet'],['Tambahan modal',Rp(R.add)],['Di antaranya pinjaman (harus dikembalikan)',Rp(R.loan)],['Total modal usaha',Rp(R.modalTot)],['Total prive diambil',Rp(R.prive)],['Untung ditahan (untung bersih - prive)',Rp(R.kept),'',cls(R.kept)],['SALDO KAS SEKARANG (SEMUA DOMPET)',Rp(R.kas),'',cls(R.kas)],['Status prive',R.priveOk],['Estimasi nilai stok bila laku di target',Rp(R.stock)]])+
+ `<div class="card note">Saldo kas = total modal usaha + uang diterima penjualan + DP aktif - modal semua akun - biaya lain - biaya operasional - prive.</div>`
+}
+
+/* ---------- 4. KALKULATOR (NORMAL & TRADE-IN) ---------- */
+function kalcRes(){
+ const k=S.calc,s=S.settings;const fee=has(k.fee)?N(k.fee)/100:s.fee,mg=has(k.margin)?N(k.margin)/100:s.margin;const has5=has(k.pbuy);
+ const tot=has5?N(k.pbuy)+N(k.fbuy):null;
+ const bep=has5?up1000((tot+N(k.other))/(1-fee)):null,tg=has5?up1000((tot+N(k.other))*(1+mg)/(1-fee)):null;
+ const pt=has5?tg*(1-fee)-tot-N(k.other):null;
+ const plan=(has5&&has(k.plan))?N(k.plan)*(1-fee)-tot-N(k.other):null;const pm=(plan!=null&&tot)?plan/tot:null;
+ const nilai=plan==null?'':plan<=0?'Rugi atau impas':pm>=mg?'Layak, sesuai target':'Tipis, di bawah target margin';
+ // Trade-in calculation
+ const tiTot=N(k.tiVal)+N(k.tiCash);
+ const tiProf=has5?(tiTot*(1-fee)-tot-N(k.other)):null;
+ const tiNewBep=has(k.tiVal)?up1000(N(k.tiVal)/(1-fee)):null;
+ const tiNewTg=has(k.tiVal)?up1000(N(k.tiVal)*(1+mg)/(1-fee)):null;
+ return{fee,mg,tot,bep,tg,pt,plan,pm,nilai,tiTot,tiProf,tiNewBep,tiNewTg}
+}
+function vKal(){
+ const k=S.calc,isTi=k.mode==='ti';
+ const inp=(n,l,hint)=>`<label>${l}<input type="number" inputmode="decimal" step="any" data-k="${n}" value="${esc(k[n])}" placeholder="${hint||''}"></label>`;
+ return`<div class="card"><div class="seg" style="margin-bottom:10px"><button type="button" class="${!isTi?'on':''}" data-kmode="std">Hitungan Jual Normal</button><button type="button" class="${isTi?'on':''}" data-kmode="ti">Simulasi Tukar Tambah</button></div>
+ <div class="form">${inp('pbuy','Modal / harga beli stok kita (Rp)')}${inp('fbuy','Fee rekber beli (Rp)','kosong = 0')}${inp('other','Biaya lain (Rp)','kosong = 0')}${inp('fee','Fee rekber jual (%)','kosong = '+Math.round(S.settings.fee*1000)/10+'%')}${inp('margin','Target margin (%)','kosong = '+Math.round(S.settings.margin*1000)/10+'%')}${isTi?`${inp('tiVal','Nilai taksir akun pembeli (Rp)')}${inp('tiCash','Uang tambahan dari pembeli (Rp)')}`:inp('plan','Rencana harga jual (Rp)','opsional')}</div></div><div class="card" id="kout"></div>`
+}
+function kalOut(){
+ const r=kalcRes(),k=S.calc,isTi=k.mode==='ti',e=$('#kout');if(!e)return;
+ const row=(l,v,n,c)=>`<div class="row" style="border-bottom:1px solid var(--line);padding:6px 0"><span class="sp">${l}${n?`<div class="note">${n}</div>`:''}</span><b class="${c||''}">${v}</b></div>`;
+ if(isTi){
+  e.innerHTML=`<h3>Hasil Simulasi Tukar Tambah</h3>${row('Modal stok kita',r.tot==null?'–':Rp(r.tot))}${row('Total nilai terima (akun + cash)',Rp(r.tiTot))}${row('Untung bersih transaksi trade-in',r.tiProf==null?'–':Rp(r.tiProf),'',cls(r.tiProf))}<h3 style="margin-top:14px">Proyeksi Akun Baru Hasil Trade-In</h3>${row('Modal efektif akun baru',Rp(N(k.tiVal)))}${row('Harga jual minimal (BEP) akun baru',r.tiNewBep==null?'–':Rp(r.tiNewBep))}${row('Harga jual target akun baru',r.tiNewTg==null?'–':Rp(r.tiNewTg))}`;
+ }else{
+  e.innerHTML=`<h3>Hasil</h3>${row('Total modal',r.tot==null?'–':Rp(r.tot))}${row('Harga jual minimum / balik modal',r.bep==null?'–':Rp(r.bep),'Di bawah angka ini kamu rugi')}${row('Harga jual target',r.tg==null?'–':Rp(r.tg),'Harga untuk mencapai target margin')}${row('Untung bersih di harga target',r.pt==null?'–':Rp(r.pt),'',cls(r.pt))}<h3 style="margin-top:14px">Cek rencana harga jual</h3>${row('Untung bersih di rencana harga',r.plan==null?'–':Rp(r.plan),'',cls(r.plan))}${row('Margin di rencana harga',r.pm==null?'–':P0(r.pm))}${row('Penilaian',r.nilai||'–')}`;
+ }
+}
+
+/* ---------- 11. MULTI-DOMPET & TRANSFER ANTAR REKENING ---------- */
+function vWal(){
+ const bal=walletBalances(),tot=sum(S.wallets,w=>bal[w.id]||0);
+ return`<div class="card"><div class="row"><div class="sp"><div class="note">Total Saldo Semua Dompet</div><div style="font-size:24px;font-weight:800" class="${cls(tot)}">${Rp(tot)}</div><div class="note">Otomatis sinkron dengan Saldo Kas Sekarang</div></div><button class="btn ghost sm" id="addW">+ Dompet</button><button class="btn sm" id="addTr">⇄ Transfer</button></div></div>
+ <div class="card"><h3>Saldo per Dompet / Rekening</h3><div class="list">${S.wallets.map((w,i)=>`<div class="item" data-edit-w="${w.id}"><div class="row"><span class="t sp">${esc(w.name)} ${i===0?'<span class="pill blue">Utama</span>':''}</span><b class="${cls(bal[w.id])}">${Rp(bal[w.id])}</b></div><div class="m"><span>Saldo awal: ${Rp(N(w.init)+(i===0?N(S.settings.modal0):0))}</span><span>Ketuk untuk ubah</span></div></div>`).join('')}</div></div>
+ <div class="card"><h3>Riwayat Transfer Antar Dompet</h3><div class="list">${S.transfers.length?S.transfers.slice().reverse().map(tr=>`<div class="item" data-edit-tr="${tr.id}"><div class="row"><span class="t sp">${esc(wName(tr.from))} → ${esc(wName(tr.to))}</span><b>${Rp(tr.amt)}</b></div><div class="m"><span>${fmtD(tr.date)}</span>${N(tr.fee)>0?`<span>admin ${Rp(tr.fee)}</span>`:''}${tr.note?`<span>${esc(tr.note)}</span>`:''}</div></div>`).join(''):'<div class="empty">Belum ada transfer antar dompet.</div>'}</div></div>`
+}
+function wForm(id){
+ const w=S.wallets.find(z=>z.id===id)||{name:'',init:0};
+ modal(`<h2>${id?'Ubah':'Tambah'} Dompet / Rekening</h2><form class="form"><label>Nama dompet / bank *<input name="name" required value="${esc(w.name)}" placeholder="mis. OVO / Mandiri"></label><label>Saldo awal khusus dompet (Rp)<input type="number" name="init" step="any" value="${N(w.init)}"></label><div class="full row"><button class="btn" type="submit">Simpan</button><button class="btn ghost" type="button" data-close>Batal</button><span class="sp"></span>${id&&S.wallets.length>1?'<button class="btn bad" type="button" id="delW">Hapus</button>':''}</div></form>`,
+ d=>{
+  if(id)S.wallets[S.wallets.findIndex(z=>z.id===id)]={...w,name:d.name.trim(),init:N(d.init)};
+  else{S.seq.w++;S.wallets.push({id:'w'+S.seq.w,name:d.name.trim(),init:N(d.init)})}
+  closeModal();commit();
+ });
+ if(id&&$('#delW'))$('#delW').onclick=()=>confirmBox('Hapus dompet ini? Transaksi lama akan dialihkan ke dompet utama.',()=>{S.wallets=S.wallets.filter(z=>z.id!==id);commit()});
+}
+function trForm(id){
+ const wOpts=S.wallets.map(w=>({v:w.id,l:w.name}));
+ const tr=S.transfers.find(z=>z.id===id)||{date:T(),from:S.wallets[0]?.id,to:S.wallets[1]?.id||S.wallets[0]?.id,amt:'',fee:0,note:''};
+ modal(`<h2>${id?'Ubah':'Transfer'} Antar Dompet</h2><form class="form"><label>Tanggal *<input type="date" name="date" required value="${tr.date}"></label><label>Nominal transfer (Rp) *<input type="number" name="amt" min="1" step="any" required value="${tr.amt}"></label><label>Dari dompet *<select name="from">${opt(wOpts,tr.from)}</select></label><label>Ke dompet *<select name="to">${opt(wOpts,tr.to)}</select></label><label>Biaya admin transfer (Rp)<input type="number" name="fee" min="0" step="any" value="${N(tr.fee)}"></label><label>Catatan<input name="note" value="${esc(tr.note)}"></label><div class="full row"><button class="btn" type="submit">Simpan</button><button class="btn ghost" type="button" data-close>Batal</button><span class="sp"></span>${id?'<button class="btn bad" type="button" id="delTr">Hapus</button>':''}</div></form>`,
+ d=>{
+  if(d.from===d.to){toast('Dompet asal dan tujuan harus berbeda');return}
+  const o={...tr,...d,amt:N(d.amt),fee:N(d.fee)};
+  if(id)S.transfers[S.transfers.findIndex(z=>z.id===id)]=o;else{S.seq.tr++;o.id='tr'+S.seq.tr;S.transfers.push(o)}
+  closeModal();commit();
+ });
+ if(id)$('#delTr').onclick=()=>confirmBox('Hapus catatan transfer ini?',()=>{S.transfers=S.transfers.filter(z=>z.id!==id);commit()});
+}
+
+/* ---------- 5. BIAYA OPERASIONAL USAHA ---------- */
+function vOps(){
+ const tot=sum(S.ops,'amt');
+ return`<div class="card"><div class="row"><div class="sp"><div class="note">Total Biaya Operasional Usaha</div><div style="font-size:22px;font-weight:800" class="neg">${Rp(tot)}</div><div class="note">Otomatis memotong untung bersih & saldo kas</div></div><button class="btn" id="addOps">+ Biaya Ops</button></div></div>
+ <div class="card"><h3>Riwayat Pengeluaran Operasional</h3><div class="list">${S.ops.length?S.ops.slice().reverse().map(o=>`<div class="item" data-edit-o="${o.id}"><div class="row"><span class="t sp">${esc(o.cat||'Operasional')}</span><b class="neg">-${Rp(o.amt)}</b></div><div class="m"><span>${fmtD(o.date)}</span><span class="pill blue">${esc(wName(o.wallet))}</span>${o.note?`<span>${esc(o.note)}</span>`:''}</div></div>`).join(''):'<div class="empty">Belum ada pengeluaran operasional (iklan, kuota, joki, dll).</div>'}</div></div>`
+}
+function opsForm(id){
+ const wOpts=S.wallets.map(w=>({v:w.id,l:w.name}));
+ const o=S.ops.find(z=>z.id===id)||{date:T(),cat:'',wallet:defW(),amt:'',note:''};
+ modal(`<h2>${id?'Ubah':'Tambah'} Biaya Operasional</h2><form class="form"><label>Tanggal *<input type="date" name="date" required value="${o.date}"></label><label>Kategori *<select name="cat" required>${opt(S.settings.opscats,o.cat,'—')}</select></label><label>Jumlah (Rp) *<input type="number" name="amt" min="0" step="any" required value="${o.amt}"></label><label>Dompet bayar<select name="wallet">${opt(wOpts,o.wallet||defW())}</select></label><label class="full">Keterangan<input name="note" value="${esc(o.note)}" placeholder="mis. Boost post FB, kuota bulanan"></label><div class="full row"><button class="btn" type="submit">Simpan</button><button class="btn ghost" type="button" data-close>Batal</button><span class="sp"></span>${id?'<button class="btn bad" type="button" id="delO">Hapus</button>':''}</div></form>`,
+ d=>{
+  const item={...o,...d,amt:N(d.amt)};
+  if(id)S.ops[S.ops.findIndex(z=>z.id===id)]=item;else{S.seq.o++;item.id='o'+S.seq.o;S.ops.push(item)}
+  closeModal();commit();
+ });
+ if(id)$('#delO').onclick=()=>confirmBox('Hapus biaya operasional ini?',()=>{S.ops=S.ops.filter(z=>z.id!==id);commit()});
+}
+
+/* ---------- MODAL & PRIVE (with Wallet & Loan Due Date) ---------- */
+function ledger(kind){
+ const isM=kind==='mod',arr=isM?S.modal:S.prive;let cum=0;const rows=arr.map(x=>({...x,cum:(cum+=N(x.amt))}));
+ return`<div class="card"><div class="row"><div class="sp"><div class="note">${isM?'Total tambahan modal':'Total prive'}</div><div style="font-size:22px;font-weight:800">${Rp(sum(arr,'amt'))}</div>${isM?`<div class="note">Di antaranya pinjaman: ${Rp(sum(arr.filter(m=>m.src==='Pinjaman'),'amt'))}</div>`:`<div class="note">${ringkas().priveOk}</div>`}</div><button class="btn" data-add="${kind}">+ ${isM?'Modal':'Prive'}</button></div></div>
+ <div class="card"><h3>Riwayat</h3><div class="list">${rows.length?rows.slice().reverse().map(x=>`<div class="item" data-edit-l="${kind}|${x.id}"><div class="row"><span class="t sp">${esc(x.src||'—')}</span><b>${Rp(x.amt)}</b></div><div class="m"><span>${fmtD(x.date)}</span><span class="pill blue">${esc(wName(x.wallet))}</span><span>kumulatif ${Rp(x.cum)}</span>${x.dueDate?`<span class="pill warn">Tempo ${fmtD(x.dueDate)}</span>`:''}${x.note?`<span>${esc(x.note)}</span>`:''}</div></div>`).join(''):'<div class="empty">Belum ada catatan.</div>'}</div></div>`
+}
+const vMod=()=>ledger('mod'),vPri=()=>ledger('pri');
+function lForm(kind,id){
+ const isM=kind==='mod',arr=isM?S.modal:S.prive,list=isM?S.settings.srcs:S.settings.prives;
+ const wOpts=S.wallets.map(w=>({v:w.id,l:w.name}));
+ const x=arr.find(z=>z.id===id)||{date:T(),src:'',wallet:defW(),amt:'',dueDate:'',note:''};
+ modal(`<h2>${id?'Ubah':'Tambah'} ${isM?'tambahan modal':'prive'}</h2><form class="form"><label>Tanggal *<input type="date" name="date" required value="${x.date}"></label><label>${isM?'Sumber dana':'Keperluan'} *<select name="src" required>${opt(list,x.src,'—')}</select></label>
+ <label>Jumlah (Rp) *<input type="number" name="amt" inputmode="numeric" min="0" step="any" required value="${x.amt}"></label><label>Dompet<select name="wallet">${opt(wOpts,x.wallet||defW())}</select></label>
+ ${isM?`<label>Jatuh tempo (khusus Pinjaman)<input type="date" name="dueDate" value="${x.dueDate||''}"></label>`:''}
+ <label class="${isM?'':'full'}">Catatan<input name="note" value="${esc(x.note)}"></label>
+ <div class="full row"><button class="btn" type="submit">Simpan</button><button class="btn ghost" type="button" data-close>Batal</button><span class="sp"></span>${id?'<button class="btn bad" type="button" id="delL">Hapus</button>':''}</div></form>`,
+ d=>{
+  const o={...x,...d,amt:+d.amt};const k=isM?'m':'p';
+  if(id)arr[arr.findIndex(z=>z.id===id)]=o;else{S.seq[k]++;o.id=k+S.seq[k];arr.push(o)}closeModal();commit();
+ });
+ if(id)$('#delL').onclick=()=>confirmBox('Hapus catatan ini?',()=>{const k=isM?'modal':'prive';S[k]=S[k].filter(z=>z.id!==id);commit()});
+}
+
+/* ---------- 3. KONTAK REKBER, SUPPLIER & PEMBELI (CRM MINI) ---------- */
+function vCon(){
+ const f=V.kf||'';
+ const list=S.contacts.filter(c=>!f||c.role===f);
+ return`<div class="card"><div class="row"><h3 class="sp" style="margin:0">Database Kontak & Blacklist</h3><button class="btn" id="addC">+ Kontak</button></div>
+ <label style="margin-top:10px">Filter Peran<select data-kf>${opt(['Rekber','Supplier','Pembeli'],f,'Semua Peran')}</select></label></div>
+ <div class="card"><div class="list">${list.length?list.map(c=>{
+  const cnt=S.tx.filter(t=>[t.buyer,t.supplier,t.rekber].some(v=>v&&v.toLowerCase().includes(c.name.toLowerCase()))).length;
+  const stCls=c.status==='Blacklist'?'bad':c.status==='Langganan'?'ok':'blue';
+  return`<div class="item" data-edit-c="${c.id}"><div class="row"><span class="pill ${stCls}">${esc(c.status||'Aman')}</span><span class="t sp">${esc(c.name)}</span><span class="pill">${esc(c.role)}</span></div><div class="m">${c.handle?`<span>📱 ${esc(c.handle)}</span>`:''}<span>${cnt} transaksi terkait</span>${c.note?`<span>${esc(c.note)}</span>`:''}</div></div>`;
+ }).join(''):'<div class="empty">Belum ada kontak rekber, supplier, atau pembeli.</div>'}</div></div>`
+}
+function cForm(id){
+ const c=S.contacts.find(z=>z.id===id)||{role:'Rekber',name:'',handle:'',status:'Aman',note:''};
+ modal(`<h2>${id?'Ubah':'Tambah'} Kontak</h2><form class="form"><label>Peran *<select name="role">${opt(['Rekber','Supplier','Pembeli'],c.role)}</select></label><label>Status *<select name="status">${opt(['Aman','Langganan','Blacklist'],c.status)}</select></label><label>Nama / Alias *<input name="name" required value="${esc(c.name)}"></label><label>No. WA / Tele / FB<input name="handle" value="${esc(c.handle)}"></label><label class="full">Catatan<input name="note" value="${esc(c.note)}" placeholder="mis. Rekber fee 5k, atau alasan blacklist"></label><div class="full row"><button class="btn" type="submit">Simpan</button><button class="btn ghost" type="button" data-close>Batal</button><span class="sp"></span>${id?'<button class="btn bad" type="button" id="delC">Hapus</button>':''}</div></form>`,
+ d=>{
+  const o={...c,...d};
+  if(id)S.contacts[S.contacts.findIndex(z=>z.id===id)]=o;else{S.seq.c++;o.no=S.seq.c;o.id='c'+o.no;S.contacts.push(o)}
+  closeModal();commit();
+ });
+ if(id)$('#delC').onclick=()=>confirmBox('Hapus kontak ini?',()=>{S.contacts=S.contacts.filter(z=>z.id!==id);commit()});
+}
+
+/* ---------- CATATAN ---------- */
+function vCat(){
+ const f=V.cf||'';const s=S.settings;const l=S.notes.filter(n=>!f||n.cat===f).slice().sort((a,b)=>b.date.localeCompare(a.date)||b.no-a.no);
+ return`<div class="card"><div class="row"><h3 class="sp" style="margin:0">Catatan usaha</h3><button class="btn" id="addN">+ Catatan</button></div><label style="margin-top:10px">Kategori<select data-cf>${opt(s.notecats,f,'Semua')}</select></label></div>
+ <div class="card"><div class="list">${l.length?l.map(n=>`<div class="item" data-edit-n="${n.id}"><div class="row"><span class="pill blue">${esc(n.cat||'—')}</span><span class="note sp">#${n.no} · ${fmtD(n.date)}${n.trx?' · transaksi #'+esc(n.trx):''}</span></div><div style="overflow-wrap:anywhere">${esc(n.text)}</div></div>`).join(''):'<div class="empty">Belum ada catatan.</div>'}</div></div>`
+}
+function nForm(id){
+ const n=S.notes.find(x=>x.id===id)||{date:T(),cat:'',trx:'',text:''};
+ modal(`<h2>${id?'Ubah':'Tambah'} catatan</h2><form class="form"><label>Tanggal *<input type="date" name="date" required value="${n.date}"></label><label>Kategori<select name="cat">${opt(S.settings.notecats,n.cat,'—')}</select></label>
+ <label class="full">Terkait transaksi No. (opsional)<input name="trx" inputmode="numeric" value="${esc(n.trx)}"></label><label class="full">Isi catatan *<textarea name="text" required rows="5">${esc(n.text)}</textarea></label>
+ <div class="full row"><button class="btn" type="submit">Simpan</button><button class="btn ghost" type="button" data-close>Batal</button><span class="sp"></span>${id?'<button class="btn bad" type="button" id="delN">Hapus</button>':''}</div></form>`,
+ d=>{
+  const o={...n,...d};if(id)S.notes[S.notes.findIndex(z=>z.id===id)]=o;else{S.seq.n++;o.no=S.seq.n;o.id='n'+o.no;S.notes.push(o)}closeModal();commit();
+ });
+ if(id)$('#delN').onclick=()=>confirmBox('Hapus catatan ini?',()=>{S.notes=S.notes.filter(z=>z.id!==id);commit()});
+}
+
+/* ---------- 12. SETELAN, PIN LOCK, LAPORAN PDF & CADANGAN FILE ---------- */
+function vSet(){
+ const s=S.settings;const lst=(k,l)=>`<label class="full">${l} (satu per baris)<textarea data-list="${k}" rows="4">${esc(s[k].join('\n'))}</textarea></label>`;
+ return`<div class="card"><h3>Keamanan & Kunci PIN</h3><div class="row"><span class="sp">Status PIN: <b>${s.pin?'Aktif ('+s.pin.length+' digit)':'Nonaktif'}</b></span><button class="btn sm" id="setPinBtn">${s.pin?'Ubah PIN':'Pasang PIN'}</button>${s.pin?'<button class="btn sm bad" id="offPinBtn">Matikan PIN</button>':''}</div><div class="note" style="margin-top:6px">Melindungi buku kas saat HP dipinjam orang lain.</div></div>
+ <div class="card"><h3>Parameter usaha</h3><div class="form"><label>Modal awal utama (Rp)<input type="number" inputmode="numeric" step="any" data-set="modal0" value="${s.modal0}"></label><label>Target profit bulanan (Rp)<input type="number" inputmode="numeric" step="any" data-set="monthlyTarget" value="${s.monthlyTarget||0}"></label><label>Tahun pertama usaha<input type="number" inputmode="numeric" data-set="y0" value="${s.y0}"></label>
+ <label>Perkiraan fee rekber jual (%)<input type="number" inputmode="decimal" step="any" data-set="fee" value="${Math.round(s.fee*1000)/10}"></label><label>Target margin untung (%)<input type="number" inputmode="decimal" step="any" data-set="margin" value="${Math.round(s.margin*1000)/10}"></label>
+ <label>Stok dianggap lama setelah (hari)<input type="number" inputmode="numeric" data-set="stale" value="${s.stale}"></label></div></div>
+ <div class="card"><h3>Daftar pilihan (dropdown)</h3><div class="form">${lst('games','Daftar game')}${lst('plats','Platform jual')}${lst('binds','Status bind akun')}${lst('srcs','Sumber dana modal')}${lst('prives','Keperluan prive')}${lst('opscats','Kategori biaya operasional')}${lst('notecats','Kategori catatan')}</div></div>
+ <div class="card"><h3>Laporan & Cadangan Data</h3><div class="row"><button class="btn" id="printRpt2">🖨 Cetak / Simpan PDF</button><button class="btn ghost" id="bkDl">⬇ Unduh JSON</button><button class="btn ghost" id="csvDl">⬇ Unduh CSV</button></div><div class="row" style="margin-top:8px"><button class="btn ghost" id="bk">Bagikan JSON</button><button class="btn ghost" id="bkc">Salin JSON</button><button class="btn ghost" id="rs">Pulihkan JSON</button></div><div class="note" style="margin-top:6px">Simpan cadangan berkala sebelum menghapus data browser atau mencopot aplikasi.</div><div class="row" style="margin-top:10px"><button class="btn bad sm" id="rst">Hapus semua data</button></div></div>
+ <div class="card"><h3>Tentang</h3><b>AccLedger</b> · buku kas jual beli akun game lengkap.<br>Dibuat oleh <b>Nikaael</b>. Open source (lisensi MIT), offline-first, tanpa iklan.</div>`
+}
+
+function pinSetupModal(){
+ modal(`<h2>Pasang / Ubah PIN Aplikasi</h2><form class="form"><label class="full">PIN Baru (4–6 angka) *<input type="password" name="p1" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" required placeholder="contoh: 1234"></label><label class="full">Ulangi PIN Baru *<input type="password" name="p2" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" required></label><div class="full row"><button class="btn" type="submit">Simpan PIN</button><button class="btn ghost" type="button" data-close>Batal</button></div></form>`,
+ d=>{
+  if(!/^\d{4,6}$/.test(d.p1)){toast('PIN harus 4 sampai 6 digit angka');return}
+  if(d.p1!==d.p2){toast('Konfirmasi PIN tidak cocok');return}
+  S.settings.pin=d.p1;V.unlocked=true;closeModal();commit();toast('PIN aplikasi aktif');
+ });
+}
+
+/* ---------- Global Events ---------- */
+document.addEventListener('click',e=>{
+ const g=s=>e.target.closest(s);let el;
+ if(el=g('[data-pin]')){
+  const k=el.dataset.pin,pin=S.settings.pin;
+  if(k==='C')V.pinBuf='';else if(k==='⌫')V.pinBuf=V.pinBuf.slice(0,-1);else if(V.pinBuf.length<pin.length)V.pinBuf+=k;
+  if(V.pinBuf.length===pin.length){
+   if(V.pinBuf===pin){V.unlocked=true;V.pinBuf='';render()}
+   else{V.pinBuf='';toast('PIN salah!')}
+  }
+  renderLock();return;
+ }
+ if(el=g('[data-tab]')){V.tab=el.dataset.tab;render();window.scrollTo(0,0)}
+ else if(el=g('[data-promo]'))promoModal(el.dataset.promo);
+ else if(el=g('[data-kwit]'))kwitansiModal(el.dataset.kwit);
+ else if(el=g('[data-dup]')){const src=S.tx.find(x=>x.id===el.dataset.dup);if(src)tForm(null,src)}
+ else if(el=g('[data-edit-t]'))tForm(el.dataset.editT);
+ else if(g('#addT'))tForm();
+ else if(g('#batchT'))batchForm();
+ else if(el=g('[data-add]'))lForm(el.dataset.add);
+ else if(el=g('[data-edit-l]')){const[k,id]=el.dataset.editL.split('|');lForm(k,id)}
+ else if(g('#addW'))wForm();else if(el=g('[data-edit-w]'))wForm(el.dataset.editW);
+ else if(g('#addTr'))trForm();else if(el=g('[data-edit-tr]'))trForm(el.dataset.editTr);
+ else if(g('#addOps'))opsForm();else if(el=g('[data-edit-o]'))opsForm(el.dataset.editO);
+ else if(g('#addC'))cForm();else if(el=g('[data-edit-c]'))cForm(el.dataset.editC);
+ else if(g('#addN'))nForm();else if(el=g('[data-edit-n]'))nForm(el.dataset.editN);
+ else if(el=g('[data-kmode]')){S.calc.mode=el.dataset.kmode;Store.save();render()}
+ else if(g('#th')){const r=document.documentElement;const dk=r.dataset.theme==='dark'||(!r.dataset.theme&&matchMedia('(prefers-color-scheme:dark)').matches);r.dataset.theme=dk?'light':'dark'}
+ else if(g('#lockBtn')){V.unlocked=false;V.pinBuf='';renderLock()}
+ else if(g('#setPinBtn'))pinSetupModal();
+ else if(g('#offPinBtn'))confirmBox('Matikan kunci PIN aplikasi?',()=>{S.settings.pin='';commit();toast('PIN dimatikan')},'Matikan PIN');
+ else if(g('#printRpt')||g('#printRpt2')){V.tab='dash';render();setTimeout(()=>window.print(),150)}
+ else if(g('#bkDl'))backup('download');else if(g('#bk'))backup('share');else if(g('#bkc'))backup('copy');else if(g('#csvDl'))csv();else if(g('#rs'))restoreForm();
+ else if(g('#rst'))confirmBox('Hapus SEMUA data transaksi, dompet, modal, prive, kontak, catatan, dan setelan?',()=>{S=DEF();commit();toast('Semua data dihapus')},'Ya, hapus semua');
+});
+
+document.addEventListener('input',e=>{
+ const t=e.target;
+ if(t.id==='tq'){V.tf.q=t.value;const p=t.selectionStart;render();const n=$('#tq');if(n){n.focus();n.setSelectionRange(p,p)}}
+ else if(t.dataset.k){S.calc[t.dataset.k]=t.value;Store.save();kalOut()}
+});
+
+document.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.dataset.dp){V.dp[t.dataset.dp]=t.dataset.dp==='m'?+t.value:(t.value==='all'?'all':+t.value);render()}
+ else if(t.dataset.tf){V.tf[t.dataset.tf]=t.value;render()}
+ else if('cf' in t.dataset){V.cf=t.value;render()}
+ else if('kf' in t.dataset){V.kf=t.value;render()}
+ else if(t.dataset.set){
+  const k=t.dataset.set;let v=+t.value||0;
+  if(k==='fee')v=Math.min(95,Math.max(0,v))/100;else if(k==='margin')v=Math.max(0,v)/100;else if(k==='y0')v=Math.round(v)||new Date().getFullYear();else if(k==='stale')v=Math.max(0,Math.round(v));
+  S.settings[k]=v;commit();
+ }else if(t.dataset.list){
+  const a=[...new Set(t.value.split('\n').map(x=>x.trim()).filter(Boolean))];
+  if(a.length){S.settings[t.dataset.list]=a;commit()}else toast('Daftar tidak boleh kosong');
+ }
+});
+
+async function backup(mode){
+ const txt=JSON.stringify(S,null,1),name='accledger-backup-'+T()+'.json';
+ if(mode==='download'){
+  if(downloadFile(txt,name,'application/json'))toast('File cadangan JSON diunduh');
+  else backup('copy');
+  return;
+ }
+ if(mode==='share'){try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Cadangan AccLedger'});return}}catch(e){if(e&&e.name==='AbortError')return}}
+ try{await navigator.clipboard.writeText(txt);toast('JSON disalin ke clipboard')}catch(e){modal(`<h2>Cadangan JSON</h2><textarea readonly rows="10" id="bt">${esc(txt)}</textarea><button class="btn ghost" data-close>Tutup</button>`);$('#bt').select()}
+}
+
+async function csv(){
+ const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+ const h=['No','Tgl Beli','Game','Bind','ID Akun','Kode','Harga Beli','Fee Beli','Tgl Jual','Harga Jual','Fee Jual','Biaya Lain','Platform','Status','DP Masuk','Sisa DP','Total Modal','Total Terima','Untung Bersih','Margin','Lama','Garansi (hr)','Pembeli','Rekber','Catatan'];
+ const t=[h.map(q).join(',')].concat(rows().map(x=>[x.no,x.buy,x.game,x.bind,x.accId,x.desc,x.pbuy,x.fbuy,x.sell,x.psell,x.fsell,x.other,x.plat,x.status,x.dpAmt,x.dpSisa,x.N,x.O,x.P,x.margin==null?'':x.margin.toFixed(4),x.lama,x.warrantyDays,x.buyer,x.rekber,x.note].map(q).join(','))).join('\n');
+ if(downloadFile(t,'accledger-transaksi-'+T()+'.csv','text/csv;charset=utf-8')){toast('File CSV transaksi diunduh');return}
+ try{await navigator.clipboard.writeText(t);toast('CSV disalin')}catch(e){modal(`<h2>CSV transaksi</h2><textarea readonly rows="10" id="bt">${esc(t)}</textarea><button class="btn ghost" data-close>Tutup</button>`);$('#bt').select()}
+}
+
+function restoreForm(fromLock){
+ modal(`<h2>Pulihkan dari cadangan</h2><div class="note">Menimpa seluruh data saat ini. Tempel isi file cadangan .json.${fromLock?' Juga dapat membuka kunci jika lupa PIN.':''}</div><form class="form"><label class="full">JSON<textarea name="j" rows="8" required></textarea></label><div class="full row"><button class="btn" type="submit">Pulihkan</button><button class="btn ghost" type="button" data-close>Batal</button></div></form>`,
+ d=>{
+  try{S=merge(JSON.parse(d.j));V.unlocked=true;closeModal();commit();toast('Data dipulihkan')}catch(e){toast('JSON tidak valid')}
+ });
+}
+
+/* ---------- Boot ---------- */
+(function boot(){
+ const o=Store.load();S=o?merge(o):DEF();if(!o)Store.save();
+ if(!S.settings.pin)V.unlocked=true;
+ render();
+ window.__app={get S(){return S},set S(v){S=v},merge,calc,rows,ringkas,dash,kalcRes,walletBalances,V,render,commit};
+})();
+</script></body></html>
